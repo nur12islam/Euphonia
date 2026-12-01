@@ -25,6 +25,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "LastWave"
+rootProject.name = "Euphonia"
 include(":app")
 include(":audio:decent-usb-audio-driver")

@@ -21,25 +21,25 @@ jobs:
             task: assembleRelease
             arguments: ''
             output: release/app-release.apk
-            package: com.lastwave.app
+            package: com.euphonia.music
             min_sdk: '29'
           - variant: universal-uncompressed
             task: assembleRawRelease
             arguments: ''
             output: rawRelease/app-rawRelease.apk
-            package: com.lastwave.app
+            package: com.euphonia.music
             min_sdk: '29'
           - variant: android7
             task: assembleRelease
             arguments: '-PminSdk=24'
             output: release/app-release.apk
-            package: com.lastwave.app
+            package: com.euphonia.music
             min_sdk: '24'
           - variant: tv
             task: assembleRelease
             arguments: '-PandroidTv=true'
             output: release/app-release.apk
-            package: com.lastwave.app
+            package: com.euphonia.music
             min_sdk: '29'
           - variant: vivo-origin
             task: assembleRelease
@@ -53,8 +53,8 @@ jobs:
       RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
       RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
       RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
-      LASTWAVE_LYRICS_TOKEN: ${{ secrets.LASTWAVE_LYRICS_TOKEN }}
-      LASTWAVE_LYRICS_URL: ${{ secrets.LASTWAVE_LYRICS_URL }}
+      EUPHONIA_LYRICS_TOKEN: ${{ secrets.EUPHONIA_LYRICS_TOKEN }}
+      EUPHONIA_LYRICS_URL: ${{ secrets.EUPHONIA_LYRICS_URL }}
       EXPECTED_CERT_SHA256: ${{ secrets.EXPECTED_CERT_SHA256 }}
 
     steps:
@@ -75,31 +75,31 @@ jobs:
         if: matrix.variant == 'universal'
         run: >-
           ./gradlew :app:testDebugUnitTest
-          --tests 'com.lastwave.app.data.download.YouTubeDownloadResolverTest'
-          --tests 'com.lastwave.app.data.download.TrackDownloadTransferTest'
-          --tests 'com.lastwave.app.data.download.DownloadPayloadValidationTest'
-          --tests 'com.lastwave.app.data.music.AwaitSharedStreamTest'
-          --tests 'com.lastwave.app.data.download.ClearAllDownloadsTest'
-          --tests 'com.lastwave.app.data.download.AudioRestoreScanTest'
-          --tests 'com.lastwave.app.data.download.Mp4FlacRemuxerTest'
-          --tests 'com.lastwave.app.data.download.Fmp4IndexBuilderTest'
-          --tests 'com.lastwave.app.playback.ChunkedRangeDataSourceTest'
-          --tests 'com.lastwave.app.data.music.PlaybackCandidateRaceTest'
-          --tests 'com.lastwave.app.data.lyrics.LyricsSanitizerTest'
-          --tests 'com.lastwave.app.data.localmusic.LocalMusicLibraryScanTest'
-          --tests 'com.lastwave.app.data.playlist.LikedSongsManagerTest'
-          --tests 'com.lastwave.app.data.ytmusic.YtLikedSongsSyncTest'
-          --tests 'com.lastwave.app.playback.SwapAlignmentTest'
-          --tests 'com.lastwave.app.ui.player.ScrollCollapseTrackerTest'
-          --tests 'com.lastwave.app.ui.playlist.PlaylistTrackRowsTest'
-          --tests 'com.lastwave.app.data.music.YouTubeProbeSelectionTest'
+          --tests 'com.euphonia.music.data.download.YouTubeDownloadResolverTest'
+          --tests 'com.euphonia.music.data.download.TrackDownloadTransferTest'
+          --tests 'com.euphonia.music.data.download.DownloadPayloadValidationTest'
+          --tests 'com.euphonia.music.data.music.AwaitSharedStreamTest'
+          --tests 'com.euphonia.music.data.download.ClearAllDownloadsTest'
+          --tests 'com.euphonia.music.data.download.AudioRestoreScanTest'
+          --tests 'com.euphonia.music.data.download.Mp4FlacRemuxerTest'
+          --tests 'com.euphonia.music.data.download.Fmp4IndexBuilderTest'
+          --tests 'com.euphonia.music.playback.ChunkedRangeDataSourceTest'
+          --tests 'com.euphonia.music.data.music.PlaybackCandidateRaceTest'
+          --tests 'com.euphonia.music.data.lyrics.LyricsSanitizerTest'
+          --tests 'com.euphonia.music.data.localmusic.LocalMusicLibraryScanTest'
+          --tests 'com.euphonia.music.data.playlist.LikedSongsManagerTest'
+          --tests 'com.euphonia.music.data.ytmusic.YtLikedSongsSyncTest'
+          --tests 'com.euphonia.music.playback.SwapAlignmentTest'
+          --tests 'com.euphonia.music.ui.player.ScrollCollapseTrackerTest'
+          --tests 'com.euphonia.music.ui.playlist.PlaylistTrackRowsTest'
+          --tests 'com.euphonia.music.data.music.YouTubeProbeSelectionTest'
           --stacktrace
 
       - name: Upload regression test results
         if: ${{ always() && matrix.variant == 'universal' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: LastWave-regression-test-results
+          name: Euphonia-regression-test-results
           path: |
             app/build/reports/tests/testDebugUnitTest/
             app/build/test-results/testDebugUnitTest/
@@ -124,9 +124,9 @@ jobs:
           VERSION_CODE=$(grep 'versionCode = ' app/build.gradle.kts | head -n1 | sed -E 's/.*=[[:space:]]*([0-9]+).*/\1/')
           mkdir -p final_apk
           if [ "$VARIANT" = tv ]; then
-            APK="final_apk/LastWave-tv-v${VERSION}.apk"
+            APK="final_apk/Euphonia-tv-v${VERSION}.apk"
           else
-            APK="final_apk/LastWave-v${VERSION}-${VARIANT}.apk"
+            APK="final_apk/Euphonia-v${VERSION}-${VARIANT}.apk"
           fi
           cp "app/build/outputs/apk/${APK_OUTPUT}" "$APK"
           SDKROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
@@ -150,7 +150,7 @@ jobs:
       - name: Upload verified APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: LastWave-${{ matrix.variant }}-verified
+          name: Euphonia-${{ matrix.variant }}-verified
           path: final_apk/*.apk
           if-no-files-found: error
           compression-level: 0
@@ -163,7 +163,7 @@ jobs:
       - name: Download five verified APKs
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          pattern: LastWave-*-verified
+          pattern: Euphonia-*-verified
           merge-multiple: true
           path: final_apk
 
@@ -179,7 +179,7 @@ jobs:
       - name: Upload complete release assets
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: LastWave-release-assets
+          name: Euphonia-release-assets
           path: final_apk/*
           if-no-files-found: error
           compression-level: 0

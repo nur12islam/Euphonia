@@ -1,30 +1,30 @@
 <div align="center">
 
-<img src="assets/LastWave_banner_v2_1440p.png" alt="LastWave Banner" width="100%" style="border-radius: 16px;" />
+<img src="assets/Euphonia_banner_v2_1440p.png" alt="Euphonia Banner" width="100%" style="border-radius: 16px;" />
 
-<h1>LastWave</h1>
+<h1>Euphonia</h1>
 
 **Simple Android YouTube Music client with Material UI, Liquid Glass, Bit-Perfect playback, Automix, Lossless addons & advanced audiophile features.**
 
 <br/>
 
 <p align="center">
-  <a href="https://t.me/clashprojects" target="_blank"><img src="docs/badges/btn_telegram_support.svg" alt="Telegram Support" height="42" /></a>
-  <a href="https://t.me/MaterialYouApp" target="_blank"><img src="docs/badges/btn_telegram_channel.svg" alt="Telegram Channel" height="42" /></a>
-  <a href="https://discord.gg/DmyM2p2fMe" target="_blank"><img src="docs/badges/btn_discord.svg" alt="Discord Community" height="42" /></a>
+  <a href="" target="_blank"><img src="docs/badges/btn_telegram_support.svg" alt="Telegram Support" height="42" /></a>
+  <a href="" target="_blank"><img src="docs/badges/btn_telegram_channel.svg" alt="Telegram Channel" height="42" /></a>
+  <a href="" target="_blank"><img src="docs/badges/btn_discord.svg" alt="Discord Community" height="42" /></a>
 </p>
 
 <p align="center">
   <a href="https://trendshift.io/repositories/197973?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-197973" target="_blank" rel="noopener noreferrer">
-    <img src="https://trendshift.io/api/badge/trendshift/repositories/197973/daily?language=Kotlin" alt="Clash-Projects%2FLastWave-Native | Trendshift" width="250" height="55" />
+    <img src="https://trendshift.io/api/badge/trendshift/repositories/197973/daily?language=Kotlin" alt="nur12islam%2FEuphonia | Trendshift" width="250" height="55" />
   </a>
   &nbsp;
   <a href="https://trendshift.io/repositories/197973?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-197973" target="_blank" rel="noopener noreferrer">
-    <img src="https://trendshift.io/api/badge/trendshift/repositories/197973/weekly?language=Kotlin" alt="Clash-Projects%2FLastWave-Native | Trendshift" width="250" height="55" />
+    <img src="https://trendshift.io/api/badge/trendshift/repositories/197973/weekly?language=Kotlin" alt="nur12islam%2FEuphonia | Trendshift" width="250" height="55" />
   </a>
   &nbsp;
   <a href="https://fmhy.net/mobile#youtube-music" target="_blank" rel="noopener noreferrer">
-    <img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/available/fmhy/cozy.svg" alt="Clash-Projects%2FLastWave-Native | FMHY" height="55" />
+    <img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/available/fmhy/cozy.svg" alt="nur12islam%2FEuphonia | FMHY" height="55" />
   </a>
 </p>
 </div>
@@ -36,9 +36,9 @@
 
 ## Overview
 
-LastWave is a fast, native YouTube Music client for Android that looks great and sounds even better. Built with Material 3 Expressive and Liquid Glass UI, it gives you a clean, fluid design that adapts to your music.
+Euphonia is a fast, native YouTube Music client for Android that looks great and sounds even better. Built with Material 3 Expressive and Liquid Glass UI, it gives you a clean, fluid design that adapts to your music.
 
-For audio lovers, LastWave packs Bit-Perfect USB DAC output, Lossless FLAC addon support, AutoEQ headphone presets with parametric EQ, smooth Automix transitions, Spotify Canvas & integration, and real-time synced lyrics, all in a lightweight app.
+For audio lovers, Euphonia packs Bit-Perfect USB DAC output, Lossless FLAC addon support, AutoEQ headphone presets with parametric EQ, smooth Automix transitions, Spotify Canvas & integration, and real-time synced lyrics, all in a lightweight app.
 
 ---
 
@@ -126,9 +126,9 @@ For audio lovers, LastWave packs Bit-Perfect USB DAC output, Lossless FLAC addon
 
 | Channel | Source | Compatibility |
 |:---|:---|:---|
-| **Stable Release** | [GitHub Releases](https://github.com/Clash-Projects/LastWave-native/releases) | Recommended for all users • Android 7.0+ (API 24+) |
-| **Nightly Builds** | [GitHub Actions](https://github.com/Clash-Projects/LastWave-native/actions) | Latest automated builds with bleeding-edge features |
-| **Desktop App** | [LastWave-Desktop](https://github.com/Clash-Projects/LastWave-Desktop) | Official desktop client for Windows, macOS & Linux |
+| **Stable Release** | [GitHub Releases](https://github.com/nur12islam/Euphonia/releases) | Recommended for all users • Android 7.0+ (API 24+) |
+| **Nightly Builds** | [GitHub Actions](https://github.com/nur12islam/Euphonia/actions) | Latest automated builds with bleeding-edge features |
+| **Desktop App** | [Euphonia-Desktop](https://github.com/nur12islam/Euphonia-Desktop) | Official desktop client for Windows, macOS & Linux |
 
 ### Quick Setup
 
@@ -151,8 +151,8 @@ For audio lovers, LastWave packs Bit-Perfect USB DAC output, Lossless FLAC addon
 
 ```bash
 # Clone the repository
-git clone https://github.com/Clash-Projects/LastWave-native.git
-cd LastWave-native
+git clone https://github.com/nur12islam/Euphonia.git
+cd Euphonia-native
 
 # Build the release APK
 ./gradlew assembleRelease
@@ -168,7 +168,7 @@ cd LastWave-native
 
 ## Support the Project
 
-If LastWave has been useful to you, consider supporting its development.
+If Euphonia has been useful to you, consider supporting its development.
 
 <div align="left">
   <table style="margin: 0 auto; border-collapse: collapse; border: none;">
@@ -193,7 +193,7 @@ If LastWave has been useful to you, consider supporting its development.
 
 ## Acknowledgements
 
-LastWave is made possible thanks to these open-source projects:
+Euphonia is made possible thanks to these open-source projects:
 
 - **[Metrolist](https://github.com/MetrolistGroup/Metrolist)** — InnerTubeX & stream resolving
 - **[SimpMusic](https://github.com/maxrave-dev/SimpMusic)** — Canvas extraction & Liquid Glass inspiration
@@ -209,11 +209,11 @@ LastWave is made possible thanks to these open-source projects:
 
 ## Contributors
 
-LastWave wouldn't be possible without our incredible community of contributors. Thank you for making it better every day!
+Euphonia wouldn't be possible without our incredible community of contributors. Thank you for making it better every day!
 
 <p align="center">
-  <a href="https://github.com/Clash-Projects/LastWave-Native/graphs/contributors">
-    <img src="https://contrib.rocks/image?repo=Clash-Projects/LastWave-Native" alt="Contributors" />
+  <a href="https://github.com/nur12islam/Euphonia/graphs/contributors">
+    <img src="https://contrib.rocks/image?repo=nur12islam/Euphonia" alt="Contributors" />
   </a>
 </p>
 
@@ -222,11 +222,11 @@ LastWave wouldn't be possible without our incredible community of contributors. 
 
 ## Disclaimer
 
-LastWave is an open-source, non-commercial application developed strictly for educational and research purposes.
+Euphonia is an open-source, non-commercial application developed strictly for educational and research purposes.
 
 - **No Affiliation:** This project is not affiliated with, funded, authorized, endorsed by, or in any way associated with Google LLC, YouTube, YouTube Music, Spotify, Apple Inc., Last.fm, or any of their subsidiaries.
-- **Content Delivery:** LastWave does not host, store on private servers, or distribute copyrighted media. All playback streams and metadata are resolved directly from public endpoints.
+- **Content Delivery:** Euphonia does not host, store on private servers, or distribute copyrighted media. All playback streams and metadata are resolved directly from public endpoints.
 - **Trademarks:** All product names, logos, trademarks, and registered trademarks belong to their respective owners.
 
-<!-- [![GitGem](https://gitgem.org/api/badge/github/Clash-Projects/LastWave-Native.svg)](https://gitgem.org/github/Clash-Projects/LastWave-Native) -->
-<a href="https://gitgem.org/github/Clash-Projects/LastWave-Native"><img src="https://gitgem.org/api/badge/github/Clash-Projects/LastWave-Native.svg" width="0" height="0" alt="" /></a>
+<!-- [![GitGem](https://gitgem.org/api/badge/github/nur12islam/Euphonia.svg)](https://gitgem.org/github/nur12islam/Euphonia) -->
+<a href="https://gitgem.org/github/nur12islam/Euphonia"><img src="https://gitgem.org/api/badge/github/nur12islam/Euphonia.svg" width="0" height="0" alt="" /></a>

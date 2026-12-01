@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Monochrome layer for Android 13+ themed icons: the orb and waveform as
+     outlines, so the system can tint the whole mark a single colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M24.00,54 A30.00,30.00 0 1,0 84.00,54 A30.00,30.00 0 1,0 24.00,54 Z M28.50,54 A25.50,25.50 0 1,0 79.50,54 A25.50,25.50 0 1,0 28.50,54 Z" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent"
+        android:pathData="M37.85,54.00 C41.25,54.00 44.23,44.65 47.20,44.65 C50.18,44.65 53.15,54.00 56.13,54.00 C59.10,54.00 62.08,63.35 65.05,63.35 C68.03,63.35 70.15,54.00 70.15,54.00" />
+</vector>

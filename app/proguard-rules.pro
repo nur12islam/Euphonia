@@ -9,17 +9,17 @@
 -keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod
 
 # JNI exports use the Kotlin class and method names verbatim.
--keep class com.lastwave.app.playback.NativeAudioEngine { *; }
--keep class com.lastwave.app.data.lossless.NativeSecrets { *; }
+-keep class com.euphonia.music.playback.NativeAudioEngine { *; }
+-keep class com.euphonia.music.data.lossless.NativeSecrets { *; }
 
 # kotlinx.serialization: keep generated serializers and Serializable models
--keepclassmembers class com.lastwave.app.** {
+-keepclassmembers class com.euphonia.music.** {
     *** Companion;
 }
--keepclasseswithmembers class com.lastwave.app.** {
+-keepclasseswithmembers class com.euphonia.music.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
--keep,includedescriptorclasses class com.lastwave.app.**$$serializer { *; }
+-keep,includedescriptorclasses class com.euphonia.music.**$$serializer { *; }
 -keepclassmembers @kotlinx.serialization.Serializable class * {
     *** Companion;
     kotlinx.serialization.KSerializer serializer(...);
@@ -41,7 +41,7 @@
 -keep class * extends androidx.glance.appwidget.action.ActionCallback { *; }
 -keep class * extends androidx.glance.appwidget.GlanceAppWidget { *; }
 -keep class * extends androidx.glance.appwidget.GlanceAppWidgetReceiver { *; }
--keep class com.lastwave.app.widget.** { *; }
+-keep class com.euphonia.music.widget.** { *; }
 
 # NewPipe's YouTube extractor loads service implementations and its
 # JavaScript deobfuscation engine dynamically.
@@ -90,17 +90,17 @@
 # Keep all InnerTube Search, Browse, and Music JSON data models
 -keep @androidx.annotation.Keep class * { *; }
 -keepclassmembers @androidx.annotation.Keep class * { *; }
--keep class com.lastwave.app.data.music.** { *; }
--keepclassmembers class com.lastwave.app.data.music.** { *; }
--keep class com.lastwave.app.data.podcast.** { *; }
--keepclassmembers class com.lastwave.app.data.podcast.** { *; }
+-keep class com.euphonia.music.data.music.** { *; }
+-keepclassmembers class com.euphonia.music.data.music.** { *; }
+-keep class com.euphonia.music.data.podcast.** { *; }
+-keepclassmembers class com.euphonia.music.data.podcast.** { *; }
 
 
 # Keep Media3 FFmpeg extension classes constructed directly or via reflection.
 -keep class androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer { *; }
 -keep class androidx.media3.decoder.ffmpeg.FfmpegLibrary { *; }
 
-# Shrink and optimize, but do not rename classes/members. LastWave is open
+# Shrink and optimize, but do not rename classes/members. Euphonia is open
 # source, so renaming hides nothing, and the scrambled single-letter names
 # (a.b.c) are what Huorong's static TrojanDropper/Android.Agent heuristic
 # matched: the unobfuscated rawRelease build of the same code scans clean.

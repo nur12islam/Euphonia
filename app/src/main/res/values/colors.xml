@@ -5,10 +5,10 @@
          never flashes a mismatched color. -->
     <color name="splash_background">#FF100F0F</color>
 
-    <!-- LastWave app icon (Aug 2026 restore): the lime circle behind the
-         four bars in the official logo. Used as the adaptive icon's
-         background layer, paired with ic_launcher_foreground for the bars. -->
-    <color name="ic_launcher_background">#FFC9FB00</color>
+    <!-- Euphonia mark: the launcher foreground is a lime orb with the waveform
+         cut out of it, so the adaptive background is the midnight the cut
+         reveals. The three alternates invert the same two colours. -->
+    <color name="ic_launcher_background">#FF0B1220</color>
     <color name="ic_launcher_background_desktop">#FFBFF30C</color>
     <color name="ic_launcher_background_white">#FFFFFFFF</color>
     <color name="ic_launcher_background_black">#FF000000</color>

@@ -107,7 +107,7 @@ abstract class PrepareNativeBridgeTask : DefaultTask() {
             val salt = ByteArray(16).also { rng.nextBytes(it) }
             val keyBytes = if (cert.startsWith("PLACEHOLDER")) {
                 MessageDigest.getInstance("SHA-256")
-                    .digest("LASTWAVE_DEV_FALLBACK_KEY".toByteArray(Charsets.UTF_8))
+                    .digest("EUPHONIA_DEV_FALLBACK_KEY".toByteArray(Charsets.UTF_8))
             } else {
                 cert.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
             }
@@ -188,7 +188,7 @@ abstract class PrepareNativeBridgeTask : DefaultTask() {
 }
 
 android {
-    namespace = "com.lastwave.app"
+    namespace = "com.euphonia.music"
     compileSdk = 37
 
     val localProps = Properties().apply {
@@ -243,7 +243,7 @@ android {
     val vivoOrigin = (project.findProperty("vivoOrigin") as? String)?.toBoolean() == true
 
     defaultConfig {
-        applicationId = if (vivoOrigin) "com.tencent.qqmusic" else "com.lastwave.app"
+        applicationId = if (vivoOrigin) "com.tencent.qqmusic" else "com.euphonia.music"
         buildConfigField("boolean", "VIVO_ORIGIN", vivoOrigin.toString())
         minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 29
         targetSdk = 35
@@ -257,10 +257,10 @@ android {
             }
         }
 
-        val lastWaveLyricsToken = resolveSecret("LASTWAVE_LYRICS_TOKEN")
-        val lastWaveLyricsUrl = resolveSecret("LASTWAVE_LYRICS_URL")
-        buildConfigField("String", "LASTWAVE_LYRICS_TOKEN", "\"$lastWaveLyricsToken\"")
-        buildConfigField("String", "LASTWAVE_LYRICS_URL", "\"$lastWaveLyricsUrl\"")
+        val euphoniaLyricsToken = resolveSecret("EUPHONIA_LYRICS_TOKEN")
+        val euphoniaLyricsUrl = resolveSecret("EUPHONIA_LYRICS_URL")
+        buildConfigField("String", "EUPHONIA_LYRICS_TOKEN", "\"$euphoniaLyricsToken\"")
+        buildConfigField("String", "EUPHONIA_LYRICS_URL", "\"$euphoniaLyricsUrl\"")
 
         externalNativeBuild {
             cmake {
@@ -519,7 +519,7 @@ dependencies {
     // Pinned to the same 1.9.0 line as exoplayer/hls to match 16 KB FFmpeg.
     implementation("androidx.media3:media3-exoplayer-dash:1.9.0")
     // MediaBrowserServiceCompat/MediaSessionCompat bridge used by Android
-    // Auto to browse the LastWave library and control the same player.
+    // Auto to browse the Euphonia library and control the same player.
     implementation("androidx.media:media:1.7.0")
 
     // GPLv3 Media3-matched 16 KB-aligned FFmpeg software decoder (distribution must comply).
