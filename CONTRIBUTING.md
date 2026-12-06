@@ -21,9 +21,9 @@ cd Euphonia-native
 ```
 
 ### Community & Questions
-For real-time development discussion and support:
-* Telegram Channel: https://t.me/clashprojects
-* Discussion Group: https://t.me/clashdiscussion
+For development discussion and support:
+* GitHub Discussions: https://github.com/nur12islam/Euphonia/discussions
+* GitHub Issues: https://github.com/nur12islam/Euphonia/issues
 
 ### Local Configuration
 Copy `.env.example` to `.env` to supply build-time environment properties:
