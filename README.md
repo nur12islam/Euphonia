@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/Euphonia_banner_v2_1440p.png" alt="Euphonia Banner" width="100%" style="border-radius: 16px;" />
+<img src="assets/euphonia-banner.svg" alt="Euphonia Banner" width="100%" />
 
 <h1>Euphonia</h1>
 

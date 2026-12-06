@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="480" viewBox="0 0 1440 480" role="img" aria-labelledby="euphonia-banner-title euphonia-banner-desc">
+  <title id="euphonia-banner-title">Euphonia</title>
+  <desc id="euphonia-banner-desc">A lime orb with a waveform on a midnight background beside the Euphonia wordmark.</desc>
+  <defs>
+    <linearGradient id="euphonia-banner-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B1220"/>
+      <stop offset="1" stop-color="#111A2B"/>
+    </linearGradient>
+    <radialGradient id="euphonia-banner-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#C9FB00" stop-opacity="0.20"/>
+      <stop offset="1" stop-color="#C9FB00" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1440" height="480" fill="url(#euphonia-banner-bg)"/>
+  <circle cx="230" cy="240" r="270" fill="url(#euphonia-banner-glow)"/>
+  <circle cx="230" cy="240" r="136" fill="none" stroke="#C9FB00" stroke-opacity="0.28" stroke-width="2"/>
+  <circle cx="230" cy="240" r="112" fill="#C9FB00"/>
+  <path d="M160 240C172 240 182 204 194 204C206 204 218 240 230 240C242 240 254 276 266 276C278 276 290 240 300 240" fill="none" stroke="#0B1220" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="406" y="258" fill="#F5F7FA" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="118" font-weight="700" letter-spacing="6">EUPHONIA</text>
+  <text x="410" y="318" fill="#9AA6B2" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="30" letter-spacing="1">YouTube Music · Liquid Glass · Bit-Perfect</text>
+  <rect x="410" y="350" width="220" height="3" rx="1.5" fill="#C9FB00"/>
+  <text x="410" y="395" fill="#6F7C8E" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="20" font-weight="600" letter-spacing="3">OPEN SOURCE · GPL-3.0</text>
+</svg>
