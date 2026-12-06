@@ -198,17 +198,7 @@ Euphonia is made possible thanks to these open-source projects:
 
 ---
 
-## Contributors
 
-Euphonia wouldn't be possible without our incredible community of contributors. Thank you for making it better every day!
-
-<p align="center">
-  <a href="https://github.com/nur12islam/Euphonia/graphs/contributors">
-    <img src="https://contrib.rocks/image?repo=nur12islam/Euphonia" alt="Contributors" />
-  </a>
-</p>
-
----
 
 
 ## Disclaimer
