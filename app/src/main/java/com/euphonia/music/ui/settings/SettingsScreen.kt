@@ -232,6 +232,10 @@ import com.euphonia.music.data.local.AppLanguage
 import com.euphonia.music.data.local.nativeDisplayName
 import com.euphonia.music.data.lyrics.TRANSLATION_LANGUAGES
 import com.euphonia.music.data.lyrics.translationLanguageName
+import com.euphonia.music.feature.vivo.VivoBatteryGuide
+import com.euphonia.music.feature.vivo.VivoPlaybackHealthViewModel
+import com.euphonia.music.feature.vivo.HealthReport
+import com.euphonia.music.feature.vivo.OverallStatus
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
@@ -483,9 +487,18 @@ fun SettingsScreen(
     var showYtDisconnectConfirm by remember { mutableStateOf(false) }
     var showSpotifyDisconnectConfirm by remember { mutableStateOf(false) }
     var showRecommendationSourceDialog by remember { mutableStateOf(false) }
+    var showHealthCheckDialog by remember { mutableStateOf(false) }
+    var healthCheckReport by remember { mutableStateOf<com.euphonia.music.feature.vivo.HealthReport?>(null) }
+    val healthVm: VivoPlaybackHealthViewModel = hiltViewModel()
     var showCookieLoginDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showJamSheet by remember { mutableStateOf(false) }
+
+    // Show Playback Health Check dialog
+    fun showHealthCheckDialog(report: com.euphonia.music.feature.vivo.HealthReport) {
+        healthCheckReport = report
+        showHealthCheckDialog = true
+    }
     var activeSettingDetail by remember { mutableStateOf<SettingDetailInfo?>(null) }
     val currentLanguage = remember(misc.appLanguageTag) { AppLanguage.fromTag(misc.appLanguageTag) }
 
@@ -1056,6 +1069,30 @@ fun SettingsScreen(
                     }
                     SettingsGroup(rowCount = audioRows.size) { index, position ->
                         audioRows[index](position)
+                    }
+                }
+            }
+            // Playback Health Check section for vivo/iQOO devices
+            if (VivoBatteryGuide.isVivoOrIQOO()) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SectionLabel("Playback Health")
+                        SettingsGroup(rowCount = 1) { _, position ->
+                            SettingsActionCard(
+                                icon = Icons.Rounded.Favorite,
+                                iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                title = stringResource(R.string.health_check_title),
+                                subtitle = stringResource(R.string.health_check_subtitle),
+                                onClick = {
+                                    healthVm.runHealthCheck(context)
+                                    val report = healthVm.health.value
+                                    report?.let { healthCheckReport = it; showHealthCheckDialog = true }
+                                },
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "audio.playback_health"),
+                            )
+                        }
                     }
                 }
             }
@@ -2812,6 +2849,21 @@ fun SettingsScreen(
         )
     }
 
+    // -- Playback Health Check dialog (vivo/iQOO) --
+    if (showHealthCheckDialog && healthCheckReport != null) {
+        val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+        HealthCheckDialog(
+            report = healthCheckReport!!,
+            onDismiss = { showHealthCheckDialog = false; healthCheckReport = null },
+            onRecheck = {
+                healthVm.runHealthCheck(context)
+                healthVm.health.observe(lifecycleOwner, { report ->
+                    report?.let { healthCheckReport = it }
+                })
+            }
+        )
+    }
+
     // -- Experimental 15-band equalizer --
     if (showEqSheet) {
         EqualizerSheet(
@@ -3487,4 +3539,127 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+
+@Composable
+internal fun HealthCheckDialog(
+    report: com.euphonia.music.feature.vivo.HealthReport,
+    onDismiss: () -> Unit,
+    onRecheck: () -> Unit,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    val overallColor = when (report.overall) {
+        com.euphonia.music.feature.vivo.OverallStatus.Healthy -> androidx.compose.material3.MaterialTheme.colorScheme.primary
+        com.euphonia.music.feature.vivo.OverallStatus.Warning -> androidx.compose.material3.MaterialTheme.colorScheme.tertiary
+        com.euphonia.music.feature.vivo.OverallStatus.Critical -> androidx.compose.material3.MaterialTheme.colorScheme.error
+    }
+    val overallText = when (report.overall) {
+        com.euphonia.music.feature.vivo.OverallStatus.Healthy -> context.getString(com.euphonia.music.R.string.health_healthy)
+        com.euphonia.music.feature.vivo.OverallStatus.Warning -> context.getString(com.euphonia.music.R.string.health_warning)
+        com.euphonia.music.feature.vivo.OverallStatus.Critical -> context.getString(com.euphonia.music.R.string.health_critical)
+    }
+
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            androidx.compose.foundation.layout.Row(
+                modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+            ) {
+                androidx.compose.material3.Text(
+                    text = context.getString(com.euphonia.music.R.string.health_check_title),
+                    style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                )
+                androidx.compose.foundation.layout.Box(
+                    modifier = androidx.compose.ui.Modifier
+                        .size(40.dp)
+                        .background(overallColor.copy(alpha = 0.15f), androidx.compose.foundation.shape.CircleShape)
+                        .padding(8.dp),
+                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                ) {
+                    androidx.compose.material3.Text(
+                        text = "${report.passedCount}/${report.totalCount}",
+                        style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        color = overallColor,
+                    )
+                }
+            }
+        },
+        text = {
+            androidx.compose.foundation.layout.Column(
+                modifier = androidx.compose.ui.Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 380.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+            ) {
+                androidx.compose.material3.Text(
+                    text = overallText,
+                    style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    color = overallColor,
+                )
+                androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.ui.Modifier.height(8.dp))
+                report.checks.forEach { check ->
+                    androidx.compose.foundation.layout.Row(
+                        modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+                    ) {
+                        androidx.compose.foundation.layout.Column(
+                            modifier = androidx.compose.ui.Modifier.weight(1f),
+                        ) {
+                            androidx.compose.material3.Text(
+                                text = check.title,
+                                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+                            )
+                            androidx.compose.material3.Text(
+                                text = check.description,
+                                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (check.passed) {
+                            androidx.compose.material3.Icon(
+                                imageVector = androidx.compose.material.icons.Icons.Rounded.Check,
+                                contentDescription = "Passed",
+                                tint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                                modifier = androidx.compose.ui.Modifier.size(24.dp),
+                            )
+                        } else if (check.action != null) {
+                            androidx.compose.material3.TextButton(
+                                onClick = { check.action!!(context); onDismiss() },
+                                modifier = androidx.compose.ui.Modifier.padding(start = 8.dp),
+                            ) {
+                                androidx.compose.material3.Text(
+                                    text = check.actionLabel,
+                                    style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                    color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(
+                onClick = { onRecheck(); onDismiss() },
+            ) {
+                androidx.compose.material3.Text(context.getString(com.euphonia.music.R.string.health_check_run))
+            }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) {
+                androidx.compose.material3.Text(context.getString(com.euphonia.music.R.string.common_close))
+            }
+        },
+    )
 }

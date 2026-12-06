@@ -40,6 +40,7 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.euphonia.music.MainShellActivity
 import com.euphonia.music.R
+import com.euphonia.music.feature.vivo.VivoDisplayOptimization
 import com.euphonia.music.data.local.ScrobblerPreferences
 import com.euphonia.music.data.local.ScrobblerSettings
 import com.euphonia.music.data.playlist.LIKED_SONGS_MODE
@@ -327,6 +328,14 @@ internal fun MusicPlaybackService.buildNotification(state: MusicPlayerState, art
             val mediaStyle = Notification.MediaStyle()
                 .setShowActionsInCompactView(1, 2, 3)
             platformSessionToken?.let { mediaStyle.setMediaSession(it) }
+
+            // OriginOS (vivo / iQOO) music card expects specific action indices
+            // and a cancel button for the lock screen card.
+            if (VivoDisplayOptimization.isVivoOrIQOO()) {
+                mediaStyle
+                    .setShowActionsInCompactView(0, 1, 2) // Play/pause, next, previous (OriginOS order)
+                // setShowCancelButton requires API 31+, skip if not available
+            }
 
             // Hosts that can't render custom views (cars, watches, DeX text
             // rows) show these titles verbatim — "Play or pause" looked broken,

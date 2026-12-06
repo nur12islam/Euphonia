@@ -1558,4 +1558,51 @@
     <string name="recognize_error_no_match">This song could not be recognised. Move closer to the music and try again.</string>
     <string name="recognize_error_rate_limited">Too many attempts. Wait a moment and try again.</string>
     <string name="recognize_error_network">The recognition service could not be reached. Check your connection and try again.</string>
+
+    <!-- vivo / iQOO (OriginOS / Funtouch OS) first-run guide -->
+    <string name="vivo_guide_title">Keep Playback Alive on vivo / iQOO</string>
+    <string name="vivo_guide_subtitle">OriginOS and Funtouch OS can pause background music. Follow these steps to ensure Euphonia keeps playing.</string>
+    <string name="vivo_guide_skip">Skip for now</string>
+    <string name="vivo_guide_done">Done</string>
+
+    <string name="vivo_step_battery_title">Disable Battery Optimization</string>
+    <string name="vivo_step_battery_desc">Allow Euphonia to run in the background without being put to sleep.</string>
+    <string name="vivo_step_autostart_title">Enable Auto-Start</string>
+    <string name="vivo_step_autostart_desc">Let Euphonia start automatically after reboot so playback resumes.</string>
+    <string name="vivo_step_recents_title">Prevent Quick Freeze in Recents</string>
+    <string name="vivo_step_recents_desc">Disable "Remove from Recents stops playback" so music continues when you swipe away the app.</string>
+    <string name="vivo_step_notifications_title">Enable Notifications</string>
+    <string name="vivo_step_notifications_desc">Allow playback controls and live lyrics on the lock screen.</string>
+    <string name="vivo_step_lockscreen_title">Lock Screen and Live Lyrics</string>
+    <string name="vivo_step_lockscreen_desc">Grant permission for OriginOS music card and lock screen lyrics.</string>
+
+    <!-- Playback Health Check -->
+    <string name="health_check_title">Playback Health Check</string>
+    <string name="health_check_subtitle">Verify vivo/iQOO background playback settings</string>
+    <string name="health_check_run">Run Check</string>
+    <string name="health_healthy">All checks passed</string>
+    <string name="health_warning">Some issues detected</string>
+    <string name="health_critical">Action required !</string>
+
+    <string name="health_battery_title">Battery Optimization</string>
+    <string name="health_battery_ok">Disabled — Euphonia can run in background</string>
+    <string name="health_battery_fix">Enabled — background playback may be paused</string>
+    <string name="health_notifications_title">Notifications</string>
+    <string name="health_notifications_ok">Enabled — lock screen controls work</string>
+    <string name="health_notifications_fix">Disabled — no lock screen controls</string>
+    <string name="health_notifications_na">Not applicable (Android 12 or lower)</string>
+    <string name="health_audio_focus_title">Audio Focus</string>
+    <string name="health_audio_focus_ok">Available</string>
+    <string name="health_audio_focus_fix">Unavailable — check audio permissions</string>
+    <string name="health_foreground_title">Foreground Service</string>
+    <string name="health_foreground_ok">Declared in manifest (Android 14+)</string>
+    <string name="health_vivo_widget_title">OriginOS Music Card</string>
+    <string name="health_vivo_widget_ok">Installed — lock screen card available</string>
+    <string name="health_vivo_widget_missing">Not installed — lock screen card unavailable</string>
+    <string name="health_dnd_title">Do Not Disturb / Game Mode</string>
+    <string name="health_dnd_ok">Not blocking media playback</string>
+    <string name="health_dnd_fix">May block playback — check DND settings</string>
+    <string name="health_action_open_settings">Open Settings</string>
+    <string name="health_action_open_widget">Open Widget Settings</string>
+
 </resources>

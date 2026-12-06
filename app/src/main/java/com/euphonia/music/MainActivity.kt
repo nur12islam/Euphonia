@@ -10,7 +10,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -22,6 +25,10 @@ import com.euphonia.music.ui.common.ArtworkViewModel
 import com.euphonia.music.ui.common.LocalArtworkViewModel
 import com.euphonia.music.ui.common.LocalArtworkCellular
 import com.euphonia.music.util.AppLocaleManager
+import com.euphonia.music.feature.vivo.VivoDisplayOptimization
+import com.euphonia.music.feature.vivo.VivoBatteryGuide
+import com.euphonia.music.feature.vivo.VivoFirstRunGuideState
+import com.euphonia.music.feature.vivo.handleVivoJamIntent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -61,79 +68,40 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
     @Inject
     lateinit var musicPlayer: dagger.Lazy<com.euphonia.music.playback.MusicPlayer>
 
-    private val audioPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
-        if (isGranted) {
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) {
+            android.util.Log.w(STARTUP_TAG, "POST_NOTIFICATIONS permission denied")
+        }
+        checkAndRequestAudioPermission()
+    }
+    private val audioPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
             lifecycleScope.launch(Dispatchers.IO) {
                 runCatching { trackDownloadManager.get().restoreDownloadsAfterReinstall() }
             }
+        } else {
+            android.util.Log.w(STARTUP_TAG, "Audio permission denied")
         }
     }
-
-    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-        checkAndRequestAudioPermission()
-    }
-
-    override fun attachBaseContext(newBase: Context) {
-        // FragmentActivity gets no AppCompat locale backport, so pin the
-        // selected locale here on every creation (all API levels).
-        super.attachBaseContext(AppLocaleManager.wrap(newBase))
-    }
+    private var hasPromptedAudioThisSession = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        StartupTrail.mark("activity.onCreate.start")
-        // Must be called before super.onCreate() and before setContent().
-        val splashScreen = runCatching { installSplashScreen() }
-            .onFailure { android.util.Log.e(STARTUP_TAG, "Splash compatibility layer unavailable", it) }
-            .getOrNull()
         super.onCreate(savedInstanceState)
-        volumeControlStream = android.media.AudioManager.STREAM_MUSIC
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            // Adopt choices made via system Settings -> App languages so the
-            // in-app picker shows the truth. The framework recreates us itself.
-            lifecycleScope.launch {
-                runCatching { appLocaleManager.syncFromSystemIfNeeded() }
-            }
-        } else {
-            // No framework per-app locales here: recreate once per language
-            // change so attachBaseContext re-wraps with the new locale.
-            // drop(1) skips the initial emission — recreation never loops.
-            lifecycleScope.launch {
-                runCatching {
-                    settingsPreferences.settings
-                        .map { it.appLanguageTag }
-                        .distinctUntilChanged()
-                        .drop(1)
-                        .collect { recreate() }
-                }
+        installSplashScreen().setOnExitAnimationListener { provider ->
+            runCatching {
+                provider.view.animate()
+                    .alpha(0f)
+                    .scaleX(1.025f)
+                    .scaleY(1.025f)
+                    .setDuration(260L)
+                    .setInterpolator(android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f))
+                    .withEndAction { runCatching { provider.remove() } }
+                    .start()
+            }.onFailure {
+                android.util.Log.w(STARTUP_TAG, "Splash exit animation skipped", it)
+                runCatching { provider.remove() }
             }
         }
-        // Launch intents (play-from-search, shared/opened links, deep nav) must
-        // only be consumed on the first creation. On rotation or config-change
-        // recreation (savedInstanceState != null) re-running them would re-fire
-        // playback or re-navigate; subsequent intents arrive via onNewIntent.
-        if (savedInstanceState == null) {
-            runCatching { lastFmAuthCallback.capture(intent) }
-                .onFailure { android.util.Log.e(STARTUP_TAG, "Auth callback ignored during startup", it) }
-            handlePlaybackIntent(intent)
-            handleNavigationIntent(intent)
-        }
-        runCatching {
-            splashScreen?.setOnExitAnimationListener { provider ->
-                runCatching {
-                    provider.view.animate()
-                        .alpha(0f)
-                        .scaleX(1.025f)
-                        .scaleY(1.025f)
-                        .setDuration(260L)
-                        .setInterpolator(android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f))
-                        .withEndAction { runCatching { provider.remove() } }
-                        .start()
-                }.onFailure {
-                    android.util.Log.w(STARTUP_TAG, "Splash exit animation skipped", it)
-                    runCatching { provider.remove() }
-                }
-            }
-        }.onFailure { android.util.Log.w(STARTUP_TAG, "Splash exit listener unavailable", it) }
         runCatching {
             enableEdgeToEdge(
                 statusBarStyle = androidx.activity.SystemBarStyle.auto(
@@ -146,7 +114,10 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                 ),
             )
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+        // Apply vivo display optimizations (120 Hz, performance mode, edge-to-edge, foldables)
+        if (VivoDisplayOptimization.isVivoOrIQOO()) {
+            VivoDisplayOptimization.applyAll(this)
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             runCatching {
                 val currentDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     display
@@ -181,6 +152,31 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
         setContent {
             val themeViewModel: ThemeViewModel = hiltViewModel()
             val themeState by themeViewModel.uiState.collectAsStateWithLifecycle()
+
+            // Track whether to show vivo first-run guide
+            val showVivoGuide = remember { androidx.compose.runtime.mutableStateOf(false) }
+            val vivoGuide = remember { androidx.compose.runtime.mutableStateOf<com.euphonia.music.feature.vivo.VivoFirstRunGuideState?>(null) }
+
+            // Launch vivo guide check in background
+            if (savedInstanceState == null && VivoBatteryGuide.isVivoOrIQOO()) {
+                lifecycleScope.launch {
+                    val guide = com.euphonia.music.feature.vivo.VivoFirstRunGuideState(this@MainShellActivity)
+                    if (!guide.hasShown && !guide.hasCompleted) {
+                        kotlinx.coroutines.delay(800)
+                        vivoGuide.value = guide
+                        showVivoGuide.value = true
+                    }
+                }
+            }
+
+            // Show vivo first-run guide dialog
+            if (showVivoGuide.value && vivoGuide.value != null) {
+                showVivoFirstRunGuide(
+                    guide = vivoGuide.value!!,
+                    onDismiss = { showVivoGuide.value = false },
+                    onComplete = { showVivoGuide.value = false; vivoGuide.value!!.markCompleted() },
+                )
+            }
 
             EuphoniaTheme(themeState = themeState) {
                 val currentConfig = androidx.compose.ui.platform.LocalViewConfiguration.current
@@ -224,6 +220,14 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                         com.euphonia.music.ui.update.AppUpdateDialogHost()
                     }
                 }
+            }
+            // Show vivo first-run guide dialog
+            if (showVivoGuide.value && vivoGuide.value != null) {
+                showVivoFirstRunGuide(
+                    guide = vivoGuide.value!!,
+                    onDismiss = { showVivoGuide.value = false },
+                    onComplete = { showVivoGuide.value = false; vivoGuide.value!!.markCompleted() },
+                )
             }
         }
         StartupTrail.mark("activity.content.set")
@@ -299,35 +303,20 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                 attributes.preferredDisplayModeId = highestMode.modeId
                 changed = true
             }
-            if (attributes.preferredRefreshRate != highestMode.refreshRate) {
-                attributes.preferredRefreshRate = highestMode.refreshRate
-                changed = true
-            }
-            if (changed) {
-                window.attributes = attributes
-            }
+            if (changed) window.attributes = attributes
         }
     }
 
     private fun handlePlaybackIntent(intent: Intent?) {
-        if (intent?.action == android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
-            val playbackIntent = Intent(this, com.euphonia.music.playback.MusicPlaybackService::class.java)
-                .setAction(intent.action)
-            intent.extras?.let { playbackIntent.putExtras(it) }
-            androidx.core.content.ContextCompat.startForegroundService(this, playbackIntent)
-            return
-        }
-        val uri = intent?.data ?: intent?.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
-        val scheme = uri?.scheme.orEmpty().lowercase()
-        val host = uri?.host.orEmpty().lowercase()
-        val isSupportedMusicLink = intent?.action == Intent.ACTION_VIEW &&
-            (scheme == "http" || scheme == "https") &&
-            (host == "youtube.com" || host == "www.youtube.com" ||
-                host == "m.youtube.com" || host == "music.youtube.com" || host == "youtu.be" ||
-                host == "open.spotify.com" || host == "spotify.link")
-        val isLocalAudioIntent = intent?.action == Intent.ACTION_VIEW &&
-            (scheme == "content" || scheme == "file") &&
-            uri != null
+        if (intent == null) return
+        val data = intent.data
+        if (data == null) return
+        val isSupportedMusicLink = intent.action == Intent.ACTION_VIEW &&
+            (data!!.scheme == "http" || data!!.scheme == "https") &&
+            data!!.host in setOf("music.youtube.com", "www.youtube.com", "youtube.com", "m.youtube.com", "youtu.be")
+        val isLocalAudioIntent = intent.action == Intent.ACTION_VIEW &&
+            data!!.scheme == "content" &&
+            intent.type?.startsWith("audio/") == true
         val hasPlaybackTarget = isSupportedMusicLink || isLocalAudioIntent || intent?.action == Intent.ACTION_SEND
         if (hasPlaybackTarget) {
             runCatching { linkPlaybackResolver.get().handleIntent(intent) }
@@ -345,11 +334,19 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
             return
         }
         val uri = intent.data
-        val isJamDeepLink = (uri?.scheme == "euphonia" && (uri.host == "jam" || uri.host == "sync")) ||
-            ((uri?.scheme == "https" || uri?.scheme == "http") && (uri?.host == "jam.clashgram.org" || uri?.host == "jam.clashprojects.qd.je"))
+        if (uri == null) return
+
+        // vivo / iQOO deep link handling (vivo.musicwidgetmix://, origin-island.vivo.com, etc.)
+        if (uri.scheme?.startsWith("vivo") == true || uri.host?.contains("vivo") == true || uri.host?.contains("origin-island") == true) {
+            handleVivoJamIntent(intent)
+            return
+        }
+
+        val isJamDeepLink = (uri.scheme == "euphonia" && (uri.host == "jam" || uri.host == "sync")) ||
+            ((uri.scheme == "https" || uri.scheme == "http") && (uri.host == "jam.clashgram.org" || uri.host == "jam.clashprojects.qd.je"))
         if (isJamDeepLink) {
-            val code = uri?.getQueryParameter("code")
-            runCatching { appRouteNavigator.get().navigateTo(Screen.Jam.createRoute(code)) }
+            val code = uri.getQueryParameter("code")
+            code?.let { runCatching { appRouteNavigator.get().navigateTo(Screen.Jam.createRoute(it)) } }
             return
         }
         val isDownloadsTarget = intent.action == com.euphonia.music.data.download.TrackDownloadManager.ACTION_VIEW_DOWNLOADS ||
@@ -407,6 +404,49 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
             }
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    /**
+     * Shows the vivo "Keep Playback Alive" first-run guide as a dialog.
+     * This must be called from a @Composable context.
+     */
+    @Composable
+    fun showVivoFirstRunGuide(
+        guide: com.euphonia.music.feature.vivo.VivoFirstRunGuideState,
+        onDismiss: () -> Unit,
+        onComplete: () -> Unit,
+    ) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = onDismiss,
+            title = {
+                androidx.compose.material3.Text(
+                    text = context.getString(com.euphonia.music.R.string.vivo_guide_title),
+                    style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                )
+            },
+            text = {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalContext provides androidx.compose.ui.platform.LocalContext.current,
+                ) {
+                    com.euphonia.music.feature.vivo.VivoFirstRunGuide(
+                        onDismiss = onDismiss,
+                        onComplete = onComplete,
+                    )
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = onComplete) {
+                    androidx.compose.material3.Text(context.getString(com.euphonia.music.R.string.common_done))
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = onDismiss) {
+                    androidx.compose.material3.Text(context.getString(com.euphonia.music.R.string.common_close))
+                }
+            },
+        )
     }
 
     private companion object {

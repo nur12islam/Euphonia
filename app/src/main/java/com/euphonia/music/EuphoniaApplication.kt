@@ -16,6 +16,7 @@ import coil.request.SuccessResult
 import com.euphonia.music.data.local.CacheStoragePolicy
 import com.euphonia.music.data.local.SettingsPreferences
 import com.euphonia.music.data.repository.ThemeRepository
+import com.euphonia.music.ui.navigation.AppRouteNavigator
 import com.euphonia.music.widget.WidgetUpdater
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -45,6 +46,7 @@ class EuphoniaApplication : Application(), ImageLoaderFactory {
     @Inject lateinit var discordPresenceManager: dagger.Lazy<com.euphonia.music.presence.DiscordPresenceManager>
     @Inject lateinit var appLocaleManager: dagger.Lazy<com.euphonia.music.util.AppLocaleManager>
     @Inject lateinit var settingsPreferences: SettingsPreferences
+    @Inject lateinit var appRouteNavigator: AppRouteNavigator
 
     @Volatile private var cacheTrackingImageLoader: ImageLoader? = null
     private val artworkCacheRefreshAt = AtomicLong(0L)
