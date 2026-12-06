@@ -136,6 +136,7 @@ For audio lovers, Euphonia packs Bit-Perfect USB DAC output, Lossless FLAC addon
 
 | Channel | Source | Compatibility |
 |:---|:---|:---|
+| **Stable Release** | [Euphonia 5.3.0](https://github.com/nur12islam/Euphonia/releases/tag/v5.3.0) | Signed universal APK • Android 10+ (API 29+) |
 | **Development Build (Latest)** | [Download APK](https://github.com/nur12islam/Euphonia/releases/download/latest-build/Euphonia.apk) | Automated signed build • Android 10+ (API 29+) |
 | **All Releases** | [GitHub Releases](https://github.com/nur12islam/Euphonia/releases) | Stable and development builds |
 | **Build from Source** | [Building from Source](#building-from-source) | JDK 17 + Android SDK 37 + NDK |
