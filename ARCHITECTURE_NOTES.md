@@ -1,13 +1,13 @@
 # Euphonia — Architecture Notes
 
-Living map of the codebase Euphonia is built on (LastWave 5.3.0, GPL-3.0).
+Living map of the codebase Euphonia is built on (Euphonia 5.3.0, GPL-3.0).
 Written before any Euphonia change, to keep our additions isolated.
 
 ## 1. Modules
 
 | Module | Package | Role |
 |---|---|---|
-| `:app` | `com.lastwave.app` (namespace kept; `applicationId` is now `com.euphonia.music`) | The Android app: Compose UI, playback service, InnerTube client, Room/DataStore, widgets, native audio. |
+| `:app` | `com.euphonia.music` | The Android app: Compose UI, playback service, InnerTube client, Room/DataStore, widgets, native audio. |
 | `:audio:decent-usb-audio-driver` | `com.decent.usbaudio` | C++/CMake USB Audio Class driver used for bit-perfect exclusive output. |
 
 Build facts: AGP 9.1.1, Kotlin 2.4.10, Gradle 9.3.1, `compileSdk 37`,
@@ -16,10 +16,10 @@ R8 + resource shrinking in `release` (a `rawRelease` variant disables both).
 Native: `app/src/main/cpp` (Oboe, SoXR, DSP/EQ, direct output) and the USB
 driver, both with 16 KB page alignment.
 
-## 2. Source map (`app/src/main/java/com/lastwave/app`)
+## 2. Source map (`app/src/main/java/com/euphonia/music`)
 
-- **Entry**: `LastWaveApplication` (Hilt, Coil image loader, diagnostics,
-  locale wrap). `MainActivity.kt` → `MainShellActivity` → `LastWaveNavHost`
+- **Entry**: `EuphoniaApplication` (Hilt, Coil image loader, diagnostics,
+  locale wrap). `MainActivity.kt` → `MainShellActivity` → `EuphoniaNavHost`
   (`ui/navigation/NavGraph.kt`, routes in `ui/navigation/Screen.kt`) inside
   `PlayerHost`. `MainShell` hosts a 3-tab pager: Feed, Stats, Library
   (playlists).
@@ -144,5 +144,5 @@ Search → play data flow:
   adds guidance, health checks and perf options around this, not a parallel
   player stack.
 - Tests: JUnit 4 + Truth + MockK + Robolectric under
-  `app/src/test/java/com/lastwave/app`; instrumented tests under
+  `app/src/test/java/com/euphonia/music`; instrumented tests under
   `app/src/androidTest`.

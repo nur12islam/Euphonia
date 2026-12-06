@@ -9,6 +9,16 @@
 <br/>
 
 <p align="center">
+  <a href="https://github.com/nur12islam/Euphonia/releases/download/latest-build/Euphonia.apk">
+    <img src="https://img.shields.io/badge/Download-Euphonia%20APK-C9FB00?style=for-the-badge&logo=android&logoColor=0B1220" alt="Download Euphonia APK" height="48" />
+  </a>
+  &nbsp;
+  <a href="https://github.com/nur12islam/Euphonia/releases">
+    <img src="https://img.shields.io/badge/All%20Releases-GitHub-181717?style=for-the-badge&logo=github" alt="All releases" height="48" />
+  </a>
+</p>
+
+<p align="center">
   <a href="https://trendshift.io/repositories/197973?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-197973" target="_blank" rel="noopener noreferrer">
     <img src="https://trendshift.io/api/badge/trendshift/repositories/197973/daily?language=Kotlin" alt="nur12islam%2FEuphonia | Trendshift" width="250" height="55" />
   </a>
@@ -120,10 +130,12 @@ For audio lovers, Euphonia packs Bit-Perfect USB DAC output, Lossless FLAC addon
 
 | Channel | Source | Compatibility |
 |:---|:---|:---|
-| **Stable Release** | [GitHub Releases](https://github.com/nur12islam/Euphonia/releases) | Recommended for all users • Android 7.0+ (API 24+) |
-| **Direct Download (Latest)** | [Download APK](https://github.com/nur12islam/Euphonia/releases/latest/download/app-release.apk) | Direct APK download • Android 7.0+ (API 24+) |
-| **Nightly Builds** | [GitHub Actions](https://github.com/nur12islam/Euphonia/actions) | Latest automated builds with bleeding-edge features |
-| **Desktop App** | [Euphonia-Desktop](https://github.com/nur12islam/Euphonia-Desktop) | Official desktop client for Windows, macOS & Linux |
+| **Development Build (Latest)** | [Download APK](https://github.com/nur12islam/Euphonia/releases/download/latest-build/Euphonia.apk) | Automated signed build • Android 10+ (API 29+) |
+| **All Releases** | [GitHub Releases](https://github.com/nur12islam/Euphonia/releases) | Stable and development builds |
+| **Build from Source** | [Building from Source](#building-from-source) | JDK 17 + Android SDK 37 + NDK |
+
+> [!NOTE]
+> The download link always points to the newest automated build from the `main` branch. A legacy Android 7+ (API 24+) APK can be built with `./gradlew assembleDebug -PminSdk=24`.
 
 ### Quick Setup
 
@@ -140,48 +152,31 @@ For audio lovers, Euphonia packs Bit-Perfect USB DAC output, Lossless FLAC addon
 
 ### Prerequisites
 - **JDK:** OpenJDK 17 or higher
-- **Android SDK:** API Level 34+ with CMake & Android NDK installed (for native audio C++ engine & USB driver)
+- **Android SDK:** API 37 (compileSdk) with CMake and the Android NDK installed for the native audio engine and USB driver
 
 ### Build Instructions
 
 ```bash
 # Clone the repository
 git clone https://github.com/nur12islam/Euphonia.git
-cd Euphonia-native
+cd Euphonia
 
-# Build the release APK
-./gradlew assembleRelease
+# Build a debug APK (no signing setup required). For a legacy Android 7+ APK,
+# append -PminSdk=24.
+./gradlew assembleDebug
 
 # The generated APK will be at:
-# app/build/outputs/apk/release/app-release-unsigned.apk
+# app/build/outputs/apk/debug/app-debug.apk
+
+# A signed release build needs SIGNING_KEY (base64-encoded keystore) plus
+# RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS and RELEASE_KEY_PASSWORD.
+./gradlew assembleRelease
 ```
 
 > [!TIP]
-> For local development and debugging, run `./gradlew assembleDebug` or install directly to a connected device via `./gradlew installDebug`.
+> For local development, install directly to a connected device with `./gradlew installDebug`.
 
 ---
-
-## Support the Project
-
-If Euphonia has been useful to you, consider supporting its development.
-
-<div align="left">
-  <table style="margin: 0 auto; border-collapse: collapse; border: none;">
-    <tr>
-      <td align="center" style="padding: 15px; border: none;">
-        <a href="https://buymeacoffee.com/ajisth" target="_blank" style="text-decoration:none;"><img src="docs/badges/bmac.png" alt="Buy Me A Coffee" width="140" style="border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.2);"/></a>
-      </td>
-      <td align="center" style="padding: 15px; border: none;">
-        <a href="https://github.com/sponsors/ajisth69" target="_blank" style="text-decoration:none;"><img src="docs/badges/github_sponsors.svg" alt="GitHub Sponsors" width="140" style="border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.2);"/></a>
-      </td>
-    </tr>
-  </table>
-</div>
-
-
-
----
-
 
 ## Acknowledgements
 
@@ -209,6 +204,3 @@ Euphonia is an open-source, non-commercial application developed strictly for ed
 - **No Affiliation:** This project is not affiliated with, funded, authorized, endorsed by, or in any way associated with Google LLC, YouTube, YouTube Music, Spotify, Apple Inc., Last.fm, or any of their subsidiaries.
 - **Content Delivery:** Euphonia does not host, store on private servers, or distribute copyrighted media. All playback streams and metadata are resolved directly from public endpoints.
 - **Trademarks:** All product names, logos, trademarks, and registered trademarks belong to their respective owners.
-
-<!-- [![GitGem](https://gitgem.org/api/badge/github/nur12islam/Euphonia.svg)](https://gitgem.org/github/nur12islam/Euphonia) -->
-<a href="https://gitgem.org/github/nur12islam/Euphonia"><img src="https://gitgem.org/api/badge/github/nur12islam/Euphonia.svg" width="0" height="0" alt="" /></a>
