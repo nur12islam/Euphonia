@@ -358,7 +358,6 @@ internal fun MainControls(
     state: MusicPlayerState,
     player: MusicPlayer,
     isTranslucent: Boolean = false,
-    onUtilityClick: () -> Unit = {},
 ) {
     val prevInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val isPrevPressed by prevInteraction.collectIsPressedAsState()
@@ -492,14 +491,6 @@ internal fun MainControls(
                 Icon(Icons.Rounded.SkipNext, "Next", Modifier.size(if (isTranslucent) 28.dp else 31.dp))
             }
         }
-        // Utility button (shuffle/audio/repeat) - expands on tap
-        Spacer(Modifier.width(8.dp))
-        PlayerUtilityButton(
-            state = state,
-            player = player,
-            isTranslucent = isTranslucent,
-            onOpenAudioControls = onUtilityClick,
-        )
         }
     }
 }

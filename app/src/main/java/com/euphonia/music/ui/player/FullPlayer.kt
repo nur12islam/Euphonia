@@ -2053,11 +2053,18 @@ internal fun FullPlayer(
                                     // them for the lyrics screen's Full Screen + options pair.
                                     timelineActions()
                                     Spacer(Modifier.height(12.dp))
+                                    // Utility button row (shuffle / audio / repeat) above transport controls
+                                    PlayerUtilityButton(
+                                        state = state,
+                                        player = player,
+                                        isTranslucent = LocalLiquidGlass.current || showFullBleed,
+                                        onOpenAudioControls = { showAudioControls = true },
+                                    )
+                                    Spacer(Modifier.height(10.dp))
                                     MainControls(
                                         state = state,
                                         player = player,
                                         isTranslucent = LocalLiquidGlass.current || showFullBleed,
-                                        onUtilityClick = { showAudioControls = true },
                                     )
                                     Spacer(Modifier.height(18.dp))
                                 }

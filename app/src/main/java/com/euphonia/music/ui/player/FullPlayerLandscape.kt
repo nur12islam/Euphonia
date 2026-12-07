@@ -478,15 +478,19 @@ internal fun FullPlayerLandscape(
             }
             Spacer(Modifier.height(14.dp))
 
-            timelineActions()
-
+            // Utility button row (shuffle / audio / repeat) above transport controls
+            PlayerUtilityButton(
+                state = state,
+                player = player,
+                isTranslucent = LocalLiquidGlass.current,
+                onOpenAudioControls = onOpenAudioControls,
+            )
             Spacer(Modifier.height(10.dp))
 
             MainControls(
                 state = state,
                 player = player,
                 isTranslucent = LocalLiquidGlass.current,
-                onUtilityClick = onOpenAudioControls,
             )
         }
     }
