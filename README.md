@@ -13,6 +13,10 @@
     <img src="https://img.shields.io/badge/Download-Euphonia%20APK-C9FB00?style=for-the-badge&logo=android&logoColor=0B1220" alt="Download Euphonia APK" height="48" />
   </a>
   &nbsp;
+  <a href="https://github.com/nur12islam/Euphonia/releases/download/latest-build/Euphonia-vivo.apk">
+    <img src="https://img.shields.io/badge/Download-vivo%20APK%20(OriginOS)-00A3E0?style=for-the-badge&logo=vivo&logoColor=FFFFFF" alt="Download vivo APK" height="48" />
+  </a>
+  &nbsp;
   <a href="https://github.com/nur12islam/Euphonia/releases">
     <img src="https://img.shields.io/badge/All%20Releases-GitHub-181717?style=for-the-badge&logo=github" alt="All releases" height="48" />
   </a>
@@ -134,18 +138,18 @@ For audio lovers, Euphonia packs Bit-Perfect USB DAC output, Lossless FLAC addon
 
 ### Installation
 
-| Channel | Source | Compatibility |
+| Channel | Source | Notes |
 |:---|:---|:---|
-| **Stable Release** | [Euphonia 5.3.0](https://github.com/nur12islam/Euphonia/releases/tag/v5.3.0) | Signed universal APK • Android 10+ (API 29+) |
-| **Development Build (Latest)** | [Download APK](https://github.com/nur12islam/Euphonia/releases/download/latest-build/Euphonia.apk) | Automated signed build • Android 10+ (API 29+) |
-| **vivo / iQOO Build** | [Download vivo APK](https://github.com/nur12islam/Euphonia/releases/download/latest-build/Euphonia-vivo.apk) | OriginOS music card & Origin Island • installs separately |
-| **All Releases** | [GitHub Releases](https://github.com/nur12islam/Euphonia/releases) | Stable and development builds |
-| **Build from Source** | [Building from Source](#building-from-source) | JDK 17 + Android SDK 37 + NDK |
+| **Stable Release** | [v5.3.0](https://github.com/nur12islam/Euphonia/releases/tag/v5.3.0) | Signed universal APK • Android 10+ (API 29+) |
+| **Latest Development** | [Euphonia.apk](https://github.com/nur12islam/Euphonia/releases/download/latest-build/Euphonia.apk) | Automated signed build • Android 10+ (API 29+) |
+| **vivo / iQOO (OriginOS)** | [Euphonia-vivo.apk](https://github.com/nur12islam/Euphonia/releases/download/latest-build/Euphonia-vivo.apk) | `com.tencent.qqmusic` package for Origin Island music card; installs separately, cannot coexist with real QQ Music |
+| **All Releases** | [GitHub Releases](https://github.com/nur12islam/Euphonia/releases) • [SHA256SUMS](https://github.com/nur12islam/Euphonia/releases/download/latest-build/SHA256SUMS.txt) | Stable & development builds |
+| **Build from Source** | [Instructions](#building-from-source) | JDK 17 + Android SDK 37 + NDK |
 
 > [!NOTE]
-> The download link always points to the newest automated build from the `main` branch. A legacy Android 7+ (API 24+) APK can be built with `./gradlew assembleDebug -PminSdk=24`.
+> The **Latest Development** link always points to the newest automated build from `main`. A legacy Android 7+ (API 24+) APK can be built with `./gradlew assembleDebug -PminSdk=24`.
 >
-> OriginOS only shows its media card and Origin Island for packages on vivo's own allowlist, which an app cannot join. The vivo build ships the same app under an allowlisted package (`com.tencent.qqmusic`), so it installs beside the standard app and keeps its own data. It cannot coexist with the real QQ Music app.
+> **vivo / iQOO Build:** OriginOS only shows its media card and Origin Island for packages on vivo's own allowlist. The vivo build uses `com.tencent.qqmusic` so it installs beside the standard app with its own data. It cannot coexist with the real QQ Music app.
 
 ### Quick Setup
 
