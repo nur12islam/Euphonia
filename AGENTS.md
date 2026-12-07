@@ -6,7 +6,7 @@ For any UI or visual work, also read [DESIGN.md](DESIGN.md).
 ## 0. App overview
 
 Euphonia is a native Android YouTube Music client written in Kotlin and Jetpack
-Compose (`com.euphonia.music`, version `5.3.0` / code `34`). Alongside YouTube
+Compose (`com.euphonia.music`, version `5.4.1` / code `36`). Alongside YouTube
 Music browsing and streaming, it includes offline downloads, local device audio,
 Spotify imports/Canvas, Last.fm scrobbling and stats, podcasts, Listen Together
 (`jam`), Discord Rich Presence, Google Cast, Android Auto, Glance home-screen

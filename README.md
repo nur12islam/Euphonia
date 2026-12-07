@@ -138,9 +138,11 @@ For audio lovers, Euphonia packs Bit-Perfect USB DAC output, Lossless FLAC addon
 
 ### Installation
 
+**Current stable:** [v5.4.1](https://github.com/nur12islam/Euphonia/releases/tag/v5.4.1) · versionCode 36 · Android 10+ (API 29+)
+
 | Channel | Source | Notes |
 |:---|:---|:---|
-| **Stable Release** | [v5.3.0](https://github.com/nur12islam/Euphonia/releases/tag/v5.3.0) | Signed universal APK • Android 10+ (API 29+) |
+| **Stable Release** | [v5.4.1](https://github.com/nur12islam/Euphonia/releases/tag/v5.4.1) | Signed universal APK • Android 10+ (API 29+) |
 | **Latest Development** | [Euphonia.apk](https://github.com/nur12islam/Euphonia/releases/download/latest-build/Euphonia.apk) | Automated signed build • Android 10+ (API 29+) |
 | **vivo / iQOO (OriginOS)** | [Euphonia-vivo.apk](https://github.com/nur12islam/Euphonia/releases/download/latest-build/Euphonia-vivo.apk) | `com.tencent.qqmusic` package for Origin Island music card; installs separately, cannot coexist with real QQ Music |
 | **All Releases** | [GitHub Releases](https://github.com/nur12islam/Euphonia/releases) • [SHA256SUMS](https://github.com/nur12islam/Euphonia/releases/download/latest-build/SHA256SUMS.txt) | Stable & development builds |
@@ -150,6 +152,11 @@ For audio lovers, Euphonia packs Bit-Perfect USB DAC output, Lossless FLAC addon
 > The **Latest Development** link always points to the newest automated build from `main`. A legacy Android 7+ (API 24+) APK can be built with `./gradlew assembleDebug -PminSdk=24`.
 >
 > **vivo / iQOO Build:** OriginOS only shows its media card and Origin Island for packages on vivo's own allowlist. The vivo build uses `com.tencent.qqmusic` so it installs beside the standard app with its own data. It cannot coexist with the real QQ Music app.
+
+> [!IMPORTANT]
+> **Installing outside Google Play.** Euphonia is distributed directly from GitHub, so Android and Play Protect show a warning before installing any sideloaded APK. That prompt is expected for every app installed outside the Play Store and does not mean the APK was modified. Release builds are signed, non-debuggable, and request no accessibility, SMS, or device-admin access. If your device shows **Unsafe app blocked**, tap **More details → Install anyway**; if Play Protect offers a scan, allow the scan and then install.
+>
+> **Verify your download.** Compare the APK hash with the release's `SHA256SUMS.txt` ([latest](https://github.com/nur12islam/Euphonia/releases/latest/download/SHA256SUMS.txt)) using `certutil -hashfile Euphonia.apk SHA256` on Windows or `sha256sum Euphonia.apk` on Linux/macOS. Every release is signed with the project certificate `1c056e0a73684e103c0e747549d1efce105c52140dd1436b89293cfc8ac3de59` (SHA-256).
 
 ### Quick Setup
 

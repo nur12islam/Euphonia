@@ -179,10 +179,15 @@ jobs:
           ## Euphonia $VERSION
 
           ### UI & Visual
-          - Translucent Material 3 surfaces across all 19 palettes (Light/Dark/Pure Black)
+          - Utility controls (shuffle / audio / repeat) sit in their own row above the transport controls and expand in place with a slide-and-fade animation
           - Smaller header back/minimize button (36dp circle, 20dp icon)
-          - Compact playback-modes pill (shuffle/audio/repeat) with smaller expand arrow
+          - Translucent Material 3 surfaces across all 19 palettes (Light/Dark/Pure Black)
           - Apple-style floating bottom navigation bar, translucent top bar preserved
+
+          ### Security
+          - Signed, non-debuggable release APKs; cleartext traffic off outside the local playback origin
+          - Scoped storage permissions, no boot receiver, no accessibility, SMS, or device-admin access
+          - Manifest hardened with \`extractNativeLibs=false\` and native heap pointer tagging
 
           ### Playback Behavior
           - Default: swipe from Recents now stops audio and tears down the service
