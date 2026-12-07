@@ -705,6 +705,7 @@
     <string name="menu_quick_jam">Jam</string>
     <string name="menu_start_mix_short">Start a mix</string>
     <string name="menu_audio_details">Audio details</string>
+    <string name="menu_automix_transition">AutoMix transition</string>
     <string name="menu_cast_short">Cast</string>
     <string name="settings_jam_title">Euphonia Jam</string>
     <string name="settings_jam_sub">Listen together in real-time \u2022 Host or join with code</string>

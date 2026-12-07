@@ -975,7 +975,7 @@ private fun ColumnScope.RedesignedTrackMenuContent(
                         }
                     }
                     if (onOpenAutoMix != null) add {
-                        MenuActionRow(Icons.Rounded.Shuffle, "AutoMix transition", quiet = true, enabled = !dismissing) {
+                        MenuActionRow(Icons.Rounded.Shuffle, stringResource(R.string.menu_automix_transition), quiet = true, enabled = !dismissing) {
                             onOpenAutoMix()
                             dismissMenu()
                         }
@@ -1265,7 +1265,7 @@ private fun ColumnScope.ClassicTrackMenuContent(
                 }
                 if (onOpenAutoMix != null) {
                     add { pos ->
-                        ClassicMenuActionRow(Icons.Rounded.Shuffle, "AutoMix transition", position = pos, enabled = !dismissing) {
+                        ClassicMenuActionRow(Icons.Rounded.Shuffle, stringResource(R.string.menu_automix_transition), position = pos, enabled = !dismissing) {
                             onOpenAutoMix()
                             dismissMenu()
                         }

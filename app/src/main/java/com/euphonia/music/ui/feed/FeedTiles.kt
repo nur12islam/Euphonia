@@ -480,7 +480,9 @@ internal fun PinnedChipsBar(
 
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        // The chips sit inside ExpressiveHeader's glass pane; an opaque strip
+        // here would frost only the title row and leave the bar half solid.
+        color = Color.Transparent,
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 6.dp),
