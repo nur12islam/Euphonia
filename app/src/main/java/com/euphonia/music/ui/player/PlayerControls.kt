@@ -537,9 +537,7 @@ internal fun PlayerUtilityButton(
             contentColor = content,
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
-            modifier = Modifier
-                .height(48.dp)
-                .wrapContentWidth(),
+            modifier = Modifier.size(36.dp),
         ) {
             UtilityControl(
                 icon = if (expanded) Icons.Rounded.KeyboardArrowLeft else Icons.Rounded.KeyboardArrowRight,
