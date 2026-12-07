@@ -138,11 +138,14 @@ For audio lovers, Euphonia packs Bit-Perfect USB DAC output, Lossless FLAC addon
 |:---|:---|:---|
 | **Stable Release** | [Euphonia 5.3.0](https://github.com/nur12islam/Euphonia/releases/tag/v5.3.0) | Signed universal APK • Android 10+ (API 29+) |
 | **Development Build (Latest)** | [Download APK](https://github.com/nur12islam/Euphonia/releases/download/latest-build/Euphonia.apk) | Automated signed build • Android 10+ (API 29+) |
+| **vivo / iQOO Build** | [Download vivo APK](https://github.com/nur12islam/Euphonia/releases/download/latest-build/Euphonia-vivo.apk) | OriginOS music card & Origin Island • installs separately |
 | **All Releases** | [GitHub Releases](https://github.com/nur12islam/Euphonia/releases) | Stable and development builds |
 | **Build from Source** | [Building from Source](#building-from-source) | JDK 17 + Android SDK 37 + NDK |
 
 > [!NOTE]
 > The download link always points to the newest automated build from the `main` branch. A legacy Android 7+ (API 24+) APK can be built with `./gradlew assembleDebug -PminSdk=24`.
+>
+> OriginOS only shows its media card and Origin Island for packages on vivo's own allowlist, which an app cannot join. The vivo build ships the same app under an allowlisted package (`com.tencent.qqmusic`), so it installs beside the standard app and keeps its own data. It cannot coexist with the real QQ Music app.
 
 ### Quick Setup
 

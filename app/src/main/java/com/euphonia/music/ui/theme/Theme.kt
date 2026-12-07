@@ -84,6 +84,24 @@ private fun animateColorScheme(target: ColorScheme): ColorScheme {
 }
 
 /**
+ * Cards, sheets, bars and menus are translucent so the screen colour and the
+ * artwork behind them read through, matching the Liquid Glass chrome. The
+ * window [ColorScheme.background] stays opaque: it is the base every screen is
+ * drawn on, and a transparent one would show the launcher behind the app.
+ * Container roles get progressively less transparent with elevation so nested
+ * surfaces still layer instead of turning into one flat wash.
+ */
+private fun ColorScheme.withTranslucentSurfaces(): ColorScheme = copy(
+    surface = surface.copy(alpha = 0.94f),
+    surfaceVariant = surfaceVariant.copy(alpha = 0.76f),
+    surfaceContainerLowest = surfaceContainerLowest.copy(alpha = 0.68f),
+    surfaceContainerLow = surfaceContainerLow.copy(alpha = 0.74f),
+    surfaceContainer = surfaceContainer.copy(alpha = 0.80f),
+    surfaceContainerHigh = surfaceContainerHigh.copy(alpha = 0.86f),
+    surfaceContainerHighest = surfaceContainerHighest.copy(alpha = 0.90f),
+)
+
+/**
  * Wraps the whole app. Supports System Default, Light, and Dark modes.
  * Kyant0 Backdrop captures underlying content into a hardware-accelerated layer
  * shared app-wide; screens add their own sibling sources for local content
@@ -105,7 +123,7 @@ fun EuphoniaTheme(
     // the theme glides between songs instead of jumping.
     val activeColorScheme = animateColorScheme(
         if (isDark) themeState.darkColorScheme else themeState.lightColorScheme,
-    )
+    ).withTranslucentSurfaces()
 
     val view = LocalView.current
     if (!view.isInEditMode) {

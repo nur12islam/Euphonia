@@ -1570,8 +1570,8 @@
     <string name="vivo_step_battery_desc">Allow Euphonia to run in the background without being put to sleep.</string>
     <string name="vivo_step_autostart_title">Enable Auto-Start</string>
     <string name="vivo_step_autostart_desc">Let Euphonia start automatically after reboot so playback resumes.</string>
-    <string name="vivo_step_recents_title">Prevent Quick Freeze in Recents</string>
-    <string name="vivo_step_recents_desc">Disable "Remove from Recents stops playback" so music continues when you swipe away the app.</string>
+    <string name="vivo_step_recents_title">Keep Playing After Swiping Away</string>
+    <string name="vivo_step_recents_desc">To keep music playing after you swipe Euphonia away, turn off Settings → Stop Playback When Swiped Away and OriginOS\'s own recents playback block.</string>
     <string name="vivo_step_notifications_title">Enable Notifications</string>
     <string name="vivo_step_notifications_desc">Allow playback controls and live lyrics on the lock screen.</string>
     <string name="vivo_step_lockscreen_title">Lock Screen and Live Lyrics</string>

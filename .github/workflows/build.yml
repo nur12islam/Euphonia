@@ -48,13 +48,28 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x gradlew
+          mkdir -p dist
           if [ -n "${SIGNING_KEY:-}" ]; then
             echo "kind=release" >> "$GITHUB_OUTPUT"
             ./gradlew :app:assembleRelease --stacktrace
+            APK=$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' ! -name '*unsigned*' | head -n1)
+            test -n "$APK"
+            test -f "$APK"
+            cp "$APK" dist/Euphonia.apk
+
+            # OriginOS only follows packages on vivo's own allowlist. Build the
+            # same app under an allowlisted id so the Origin Island media card
+            # has something to attach to; it installs as a separate app.
+            ./gradlew :app:assembleRelease -PvivoOrigin=true --stacktrace
+            APK_VIVO=$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' ! -name '*unsigned*' | head -n1)
+            test -n "$APK_VIVO"
+            test -f "$APK_VIVO"
+            cp "$APK_VIVO" dist/Euphonia-vivo.apk
           else
             echo "::warning::No signing key configured; building a debug APK."
             echo "kind=debug" >> "$GITHUB_OUTPUT"
             ./gradlew :app:assembleDebug --stacktrace
+            cp app/build/outputs/apk/debug/app-debug.apk dist/Euphonia.apk
           fi
 
       - name: Stage and verify APK
@@ -64,32 +79,39 @@ jobs:
           VERSION=$(grep -m1 'versionName = ' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
+          test -f dist/Euphonia.apk
           if [ "${{ steps.build.outputs.kind }}" = "release" ]; then
-            APK=$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' ! -name '*unsigned*' | head -n1)
-          else
-            APK=app/build/outputs/apk/debug/app-debug.apk
+            test -f dist/Euphonia-vivo.apk
           fi
-          test -n "$APK"
-          test -f "$APK"
-
-          mkdir -p dist
-          cp "$APK" dist/Euphonia.apk
 
           SDKROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           APKSIGNER=$(find "$SDKROOT/build-tools" -maxdepth 2 -name apksigner 2>/dev/null | head -n1)
           if [ -n "$APKSIGNER" ]; then
-            "$APKSIGNER" verify --print-certs dist/Euphonia.apk > signer.txt
-            CERT_SHA=$(sed -n 's/.*certificate SHA-256 digest: //p' signer.txt | head -n1 | tr 'A-F' 'a-f')
-            if [ -n "${EXPECTED_CERT_SHA256:-}" ] && [ "$CERT_SHA" != "$EXPECTED_CERT_SHA256" ]; then
-              echo "::error::APK signed by unexpected certificate: $CERT_SHA"
-              exit 1
-            fi
-            echo "APK signature verified: $CERT_SHA"
+            for APK in dist/*.apk; do
+              "$APKSIGNER" verify --print-certs "$APK" > signer.txt
+              CERT_SHA=$(sed -n 's/.*certificate SHA-256 digest: //p' signer.txt | head -n1 | tr 'A-F' 'a-f')
+              if [ -n "${EXPECTED_CERT_SHA256:-}" ] && [ "$CERT_SHA" != "$EXPECTED_CERT_SHA256" ]; then
+                echo "::error::$APK signed by unexpected certificate: $CERT_SHA"
+                exit 1
+              fi
+              echo "$APK signature verified: $CERT_SHA"
+            done
           else
             echo "::warning::apksigner not found; skipping signature verification."
           fi
 
-          (cd dist && sha256sum Euphonia.apk > SHA256SUMS.txt)
+          if [ "${{ steps.build.outputs.kind }}" = "release" ]; then
+            AAPT=$(find "$SDKROOT/build-tools" -maxdepth 2 -name aapt 2>/dev/null | head -n1)
+            if [ -n "$AAPT" ]; then
+              normal_pkg=$("$AAPT" dump badging dist/Euphonia.apk | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -n1)
+              vivo_pkg=$("$AAPT" dump badging dist/Euphonia-vivo.apk | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -n1)
+              test "$normal_pkg" = "com.euphonia.music"
+              test "$vivo_pkg" = "com.tencent.qqmusic"
+              echo "Packages: $normal_pkg / $vivo_pkg"
+            fi
+          fi
+
+          (cd dist && sha256sum ./*.apk > SHA256SUMS.txt)
           cat dist/SHA256SUMS.txt
           ls -lh dist/
 
@@ -116,6 +138,12 @@ jobs:
 
           This is a development preview, not a stable release.
           Download \`Euphonia.apk\` below. Android 10+ (API 29+).
+
+          On vivo / iQOO, download \`Euphonia-vivo.apk\` for the OriginOS
+          music card and Origin Island. OriginOS only follows packages on
+          vivo's own allowlist, so this edition installs as a separate app
+          under \`com.tencent.qqmusic\` and cannot coexist with the real
+          QQ Music app.
           EOF
           )
 
@@ -136,7 +164,7 @@ jobs:
               --notes "$NOTES"
           fi
 
-          gh release upload latest-build dist/Euphonia.apk dist/SHA256SUMS.txt --clobber
+          gh release upload latest-build dist/Euphonia.apk dist/Euphonia-vivo.apk dist/SHA256SUMS.txt --clobber
 
   test:
     name: Regression tests

@@ -1,17 +1,10 @@
 package com.euphonia.music.feature.vivo
 
 import android.app.Activity
-import android.content.Context
 import android.os.Build
 import android.util.Log
-import android.view.Display
-import android.view.Window
 import android.view.WindowManager
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsControllerCompat
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.launch
 
 /**
  * vivo / iQOO display optimizations:
@@ -19,7 +12,6 @@ import kotlinx.coroutines.launch
  *  - Performance mode off by default (battery-friendly)
  *  - AGSL / RuntimeShader fallback for older Android
  *  - WindowSizeClass for edge-to-edge, cutouts, foldables
- *  - OriginOS-compatible MediaStyle notification handling
  */
 object VivoDisplayOptimization {
     private const val TAG = "VivoDisplayOpt"
@@ -98,25 +90,6 @@ object VivoDisplayOptimization {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }.onFailure { e ->
             Log.w(TAG, "Edge-to-edge cutout setup failed", e)
-        }
-    }
-
-    /** Configure OriginOS-compatible MediaStyle notification. */
-    fun configureOriginOSMediaStyle(
-        activity: Activity,
-        notificationBuilder: androidx.media.app.NotificationCompat.MediaStyle
-    ) {
-        if (!isVivoOrIQOO()) return
-
-        // OriginOS expects specific MediaStyle configuration for the music card
-        runCatching {
-            notificationBuilder
-                .setShowActionsInCompactView(0, 1, 2) // Play/pause, next, previous
-                .setShowCancelButton(true)
-                .setMediaSession(null) // Set from MediaController
-            Log.i(TAG, "OriginOS MediaStyle configured")
-        }.onFailure { e ->
-            Log.w(TAG, "OriginOS MediaStyle config failed", e)
         }
     }
 
