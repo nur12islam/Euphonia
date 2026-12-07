@@ -589,7 +589,7 @@ private fun UtilityControl(
     )
     Box(
         modifier = Modifier
-            .size(46.dp)
+            .size(48.dp)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -597,7 +597,7 @@ private fun UtilityControl(
             .clip(RoundedCornerShape(10.dp))
             .clickable(
                 interactionSource = interaction,
-                indication = androidx.compose.material3.ripple(bounded = false, radius = 22.dp),
+                indication = androidx.compose.material3.ripple(bounded = false, radius = 24.dp),
                 onClick = hapticClick(
                     if (active) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
                     onClick,
