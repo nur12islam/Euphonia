@@ -520,11 +520,6 @@ internal fun FullPlayer(
     val autoMixTracks = remember(state.queue, track) {
         if (track in state.queue) state.queue else state.queue + track
     }
-    val openBadge = {
-        if (!autoMixUi.open(state.deckBlendTelemetry, progressState.value, track.autoMixIdentity())) {
-            showSignalPath = true
-        }
-    }
     var showAudioControls by remember { mutableStateOf(false) }
     var showAutoEq by remember { mutableStateOf(false) }
     val signalPath by player.signalPath.collectAsStateWithLifecycle()
@@ -1490,6 +1485,78 @@ internal fun FullPlayer(
                         }
 
                         FullPlayerTab.NOW_PLAYING -> {
+                            // One source for the row under the timeline in both orientations.
+                            val timelineActions: @Composable () -> Unit = {
+                                AnimatedContent(
+                                    targetState = playerLyricsActive,
+                                    transitionSpec = {
+                                        (fadeIn(tween(220)) + scaleIn(tween(220), initialScale = 0.85f)) togetherWith
+                                            (fadeOut(tween(160)) + scaleOut(tween(160), targetScale = 0.85f))
+                                    },
+                                    contentAlignment = Alignment.Center,
+                                    label = "playerTimelineActions",
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) { lyricsActions ->
+                                    if (lyricsActions) {
+                                        PlayerLyricsActions(
+                                            ui = playerLyricsUi,
+                                            lyricsState = lyricsState,
+                                            track = track,
+                                            progressState = progressState,
+                                            lyricsOffsetMs = lyricsOffsetMs,
+                                            resolvedArtworkUrl = resolvedAmbientUrl,
+                                            primaryColor = ambientColor,
+                                            onOpenFullLyrics = { onTabChange(FullPlayerTab.LYRICS) },
+                                            onLyricsFontScaleChange = onSetLyricsFontScale ?: {},
+                                            onOpenLyricsOffset = { showLyricsOffsetDialog = true },
+                                            lyricsProviderStatuses = lyricsProviderStatuses,
+                                            onProbeLyricsProviders = onProbeLyricsProviders,
+                                            onSelectLyricsProvider = onSelectLyricsProvider,
+                                            onTryAnotherLyricsSource = onTryAnotherLyricsSource,
+                                        )
+                                    } else Row(
+                                        horizontalArrangement = Arrangement.Center,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        PlayerLikeButton(
+                                            liked = isLiked,
+                                            onClick = hapticClick(if (isLiked) HapticFeedbackType.ToggleOff else HapticFeedbackType.Confirm, onToggleLiked),
+                                            size = 48.dp,
+                                        )
+                                        val lyricsInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                                        val isLyricsPressed by lyricsInteraction.collectIsPressedAsState()
+                                        val lyricsScale by animateFloatAsState(
+                                            targetValue = if (isLyricsPressed) 0.82f else 1.0f,
+                                            animationSpec = ExpressiveMotion.spatialSpring(),
+                                            label = "lyricsScale",
+                                        )
+                                        LiquidGlassSurface(
+                                            glassModifier = Modifier.liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.PlayerControls, interactionSource = lyricsInteraction),
+                                            onClick = hapticClick { onPlayerLyricsChange(true) },
+                                            interactionSource = lyricsInteraction,
+                                            shape = CircleShape,
+                                            color = liquidGlassContainerColor(Color.White.copy(alpha = 0.14f)),
+                                            contentColor = Color.White.copy(alpha = 0.90f),
+                                            tonalElevation = 0.dp,
+                                            shadowElevation = 0.dp,
+                                            modifier = Modifier
+                                                .size(46.dp)
+                                                .graphicsLayer {
+                                                    scaleX = lyricsScale
+                                                    scaleY = lyricsScale
+                                                },
+                                        ) {
+                                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    Icons.Rounded.FormatQuote,
+                                                    contentDescription = stringResource(com.euphonia.music.R.string.player_show_lyrics_cd),
+                                                    modifier = Modifier.size(24.dp),
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                             if (isTabletLandscape) {
                                 FullPlayerLandscape(
                                     track = track,
@@ -1504,17 +1571,11 @@ internal fun FullPlayer(
                                     ambientColor = ambientColor,
                                     ambientCompanion = ambientCompanion,
                                     ambientDeep = ambientDeep,
-                                    isLiked = isLiked,
-                                    onToggleLiked = onToggleLiked,
                                     onDoubleTapLike = onDoubleTapLike,
-                                    youTubeLiked = youTubeLiked,
-                                    onToggleYouTubeLike = onToggleYouTubeLike,
                                     onOpenArtist = onOpenArtist,
-                                    onTabChange = onTabChange,
+                                    timelineActions = timelineActions,
                                     shownDismissY = shownDismissY,
                                     swipeThreshold = swipeThreshold,
-                                    onOpenSignalPath = openBadge,
-                                    autoMixUi = autoMixUi,
                                     onOpenAudioControls = { showAudioControls = true },
                                     isVideoActive = isVideoActive,
                                     onCloseVideo = { syncedVideoVm.setVideoActive(false) },
@@ -1522,7 +1583,7 @@ internal fun FullPlayer(
                                     resolvedArtworkUrl = resolvedAmbientUrl,
                                 )
                             } else {
-                                // â”€â”€ Standard layout (lifted and balanced) â”€â”€â”€â”€â”€â”€
+                                // ── Standard layout (lifted and balanced) ────────────────
                                 Column(
                                     Modifier
                                         .fillMaxSize()
@@ -1971,78 +2032,6 @@ internal fun FullPlayer(
                                                 }
                                             }
                                         }
-
-                                        Spacer(Modifier.width(12.dp))
-
-                                        // Player Lyrics swaps Like + Lyrics for the lyrics screen's Full Screen + options pair.
-                                        AnimatedContent(
-                                            targetState = playerLyricsActive,
-                                            transitionSpec = {
-                                                (fadeIn(tween(220)) + scaleIn(tween(220), initialScale = 0.85f)) togetherWith
-                                                    (fadeOut(tween(160)) + scaleOut(tween(160), targetScale = 0.85f))
-                                            },
-                                            contentAlignment = Alignment.CenterEnd,
-                                            label = "playerTitleActions",
-                                        ) { lyricsActions ->
-                                            if (lyricsActions) {
-                                                PlayerLyricsActions(
-                                                    ui = playerLyricsUi,
-                                                    lyricsState = lyricsState,
-                                                    track = track,
-                                                    progressState = progressState,
-                                                    lyricsOffsetMs = lyricsOffsetMs,
-                                                    resolvedArtworkUrl = resolvedAmbientUrl,
-                                                    primaryColor = ambientColor,
-                                                    onOpenFullLyrics = { onTabChange(FullPlayerTab.LYRICS) },
-                                                    onLyricsFontScaleChange = onSetLyricsFontScale ?: {},
-                                                    onOpenLyricsOffset = { showLyricsOffsetDialog = true },
-                                                    lyricsProviderStatuses = lyricsProviderStatuses,
-                                                    onProbeLyricsProviders = onProbeLyricsProviders,
-                                                    onSelectLyricsProvider = onSelectLyricsProvider,
-                                                    onTryAnotherLyricsSource = onTryAnotherLyricsSource,
-                                                )
-                                            } else Row(
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                PlayerLikeButton(
-                                                    liked = isLiked,
-                                                    onClick = hapticClick(if (isLiked) HapticFeedbackType.ToggleOff else HapticFeedbackType.Confirm, onToggleLiked),
-                                                    size = 48.dp,
-                                                )
-                                                val lyricsInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                                                val isLyricsPressed by lyricsInteraction.collectIsPressedAsState()
-                                                val lyricsScale by animateFloatAsState(
-                                                    targetValue = if (isLyricsPressed) 0.82f else 1.0f,
-                                                    animationSpec = ExpressiveMotion.spatialSpring(),
-                                                    label = "lyricsScale",
-                                                )
-                                                LiquidGlassSurface(
-                                                    glassModifier = Modifier.liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.PlayerControls, interactionSource = lyricsInteraction),
-                                                    onClick = hapticClick { onPlayerLyricsChange(true) },
-                                                    interactionSource = lyricsInteraction,
-                                                    shape = CircleShape,
-                                                    color = liquidGlassContainerColor(Color.White.copy(alpha = 0.14f)),
-                                                    contentColor = Color.White.copy(alpha = 0.90f),
-                                                    tonalElevation = 0.dp,
-                                                    shadowElevation = 0.dp,
-                                                    modifier = Modifier
-                                                        .size(46.dp)
-                                                        .graphicsLayer {
-                                                            scaleX = lyricsScale
-                                                            scaleY = lyricsScale
-                                                        },
-                                                ) {
-                                                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                                        Icon(
-                                                            Icons.Rounded.FormatQuote,
-                                                            contentDescription = stringResource(com.euphonia.music.R.string.player_show_lyrics_cd),
-                                                            modifier = Modifier.size(24.dp),
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
                                     }
                                     Spacer(Modifier.height(10.dp))
                                     SeekBar(
@@ -2059,26 +2048,21 @@ internal fun FullPlayer(
                                         tertiaryColor = ambientDeep,
                                         telemetry = state.deckBlendTelemetry,
                                     )
-                                    Spacer(Modifier.height(0.dp))
-                                    AppleMusicQualityBadge(
-                                        state = state,
-                                        signalPath = signalPath,
-                                        isTranslucent = LocalLiquidGlass.current || showFullBleed,
-                                        autoMixUi = autoMixUi,
-                                        progressState = progressState,
-                                        onClick = openBadge,
-                                        modifier = Modifier.offset(y = (-2).dp),
-                                    )
+                                    Spacer(Modifier.height(6.dp))
+                                    // Like / lyrics sit under the timeline; Player Lyrics swaps
+                                    // them for the lyrics screen's Full Screen + options pair.
+                                    timelineActions()
                                     Spacer(Modifier.height(12.dp))
-                                    MainControls(state, player, isTranslucent = LocalLiquidGlass.current || showFullBleed)
-                                    Spacer(Modifier.height(30.dp))
                                     PlayerUtilityControls(
                                         state = state,
                                         player = player,
                                         isTranslucent = LocalLiquidGlass.current || showFullBleed,
                                         onOpenAudioControls = { showAudioControls = true },
-                                        modifier = Modifier.padding(top = 4.dp),
+                                        modifier = Modifier.fillMaxWidth(),
                                     )
+                                    Spacer(Modifier.height(10.dp))
+                                    MainControls(state, player, isTranslucent = LocalLiquidGlass.current || showFullBleed)
+                                    Spacer(Modifier.height(18.dp))
                                 }
                                 }
                             }
@@ -2139,6 +2123,12 @@ internal fun FullPlayer(
             canWatchVideo = canWatchVideo,
             isVideoActive = isVideoActive,
             onWatchVideo = onToggleSyncedVideo,
+            onOpenSignalPath = { showSignalPath = true },
+            onOpenAutoMix = if (autoMixUi.canOpen(state.deckBlendTelemetry, progressState.value, track.autoMixIdentity())) {
+                { autoMixUi.open(state.deckBlendTelemetry, progressState.value, track.autoMixIdentity()) }
+            } else {
+                null
+            },
         )
     }
 

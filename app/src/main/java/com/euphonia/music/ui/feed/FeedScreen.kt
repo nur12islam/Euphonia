@@ -1626,9 +1626,8 @@ fun FeedScreen(
             }
         }
 
-            // Glass header on top of the feed, with the pinned YTM chip row
-            // under it in its original opaque style (not part of the glass).
-            val chipStripColor = MaterialTheme.colorScheme.background
+            // Glass header on top of the feed. The pinned chip row lives inside
+            // the same pane so the whole top bar stays translucent.
             Column(
                 Modifier
                     .align(Alignment.TopCenter)
@@ -1639,6 +1638,15 @@ fun FeedScreen(
                 title = stringResource(R.string.feed_home),
                 containerColor = if (isPodcastsActive) Color.Transparent else Color.Unspecified,
                 backdrop = if (useFeedGlass) feedBackdrop else null,
+                bottomContent = if (state.homeChips.isNotEmpty()) {
+                    {
+                        PinnedChipsBar(
+                            chips = state.homeChips,
+                            selectedChip = state.selectedChip,
+                            onChipClick = viewModel::onHomeChipSelected,
+                        )
+                    }
+                } else null,
                 actions = {
                     HeaderActionIcon(Icons.Rounded.Search, "Search", onOpenSearch)
                     IconButton(onClick = onOpenSettings) {
@@ -1646,21 +1654,6 @@ fun FeedScreen(
                     }
                 },
             )
-            if (state.homeChips.isNotEmpty()) {
-                // Page-coloured strip so the feed scrolling under the glass
-                // never shows through around the chips (looks as before).
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .then(if (useFeedGlass) Modifier.background(chipStripColor) else Modifier),
-                ) {
-                    PinnedChipsBar(
-                        chips = state.homeChips,
-                        selectedChip = state.selectedChip,
-                        onChipClick = viewModel::onHomeChipSelected,
-                    )
-                }
-            }
             }
     }
         SnackbarHost(

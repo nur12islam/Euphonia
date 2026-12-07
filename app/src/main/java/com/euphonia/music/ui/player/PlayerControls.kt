@@ -34,6 +34,8 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -139,6 +141,8 @@ import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.MoreVert
@@ -485,73 +489,7 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
     }
 }
 
-@Composable
-internal fun PlayerModeButton(
-    active: Boolean,
-    description: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    background: Color,
-    foreground: Color,
-    iconSize: androidx.compose.ui.unit.Dp,
-    shape: Shape = CircleShape,
-    modifier: Modifier = Modifier,
-    haptic: HapticFeedbackType = if (active) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        if (pressed) 0.92f else 1f, ExpressiveMotion.spatialSpring(), label = "modePress",
-    )
-    val container by animateColorAsState(
-        if (active) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.86f)
-        else liquidGlassContainerColor(background), label = "modeContainer",
-    )
-    val content by animateColorAsState(
-        if (active) MaterialTheme.colorScheme.onPrimaryContainer else foreground, label = "modeContent",
-    )
-    LiquidGlassSurface(
-        glassModifier = Modifier.liquidGlassChrome(shape, LocalLiquidGlass.current, LiquidGlassPreset.PlayerControls, interactionSource = interaction),
-        onClick = hapticClick(haptic, onClick),
-        shape = shape,
-        color = container,
-        contentColor = content,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-        modifier = modifier
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .semantics {
-                selected = active
-                stateDescription = description
-            },
-    ) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Icon(icon, description, Modifier.size(iconSize))
-            if (active) {
-                Box(
-                    Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp)
-                        .size(4.dp).background(content, CircleShape),
-                )
-            }
-        }
-    }
-}
-
-/** Outer corners fully round, inner corners tight: one connected button group. */
-private fun connectedShape(index: Int, count: Int): RoundedCornerShape {
-    val outer = 24.dp
-    val inner = 6.dp
-    return RoundedCornerShape(
-        topStart = if (index == 0) outer else inner,
-        bottomStart = if (index == 0) outer else inner,
-        topEnd = if (index == count - 1) outer else inner,
-        bottomEnd = if (index == count - 1) outer else inner,
-    )
-}
-
+/** Compact glass box whose arrow reveals the optional playback modes. */
 @Composable
 internal fun PlayerUtilityControls(
     state: MusicPlayerState,
@@ -560,63 +498,136 @@ internal fun PlayerUtilityControls(
     onOpenAudioControls: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val edgeButtonBackground = if (isTranslucent) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val container = if (isTranslucent) {
         Color.White.copy(alpha = 0.12f)
     } else {
         MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.40f)
     }
-    val edgeButtonContent = if (isTranslucent) {
-        Color.White.copy(alpha = 0.85f)
+    val content = if (isTranslucent) {
+        Color.White.copy(alpha = 0.88f)
     } else {
         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.90f)
     }
+    val shape = RoundedCornerShape(14.dp)
+    val customAudio = state.speed != 1f || state.pitch != 1f
+    val repeatDescription = when (state.repeatMode) {
+        Player.REPEAT_MODE_ONE -> "Repeat one"
+        Player.REPEAT_MODE_ALL -> "Repeat all"
+        else -> "Repeat off"
+    }
 
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        PlayerModeButton(
-            active = state.shuffleEnabled,
-            description = if (state.shuffleEnabled) "Shuffle on" else "Shuffle off",
-            icon = Icons.Rounded.Shuffle,
-            onClick = player::toggleShuffle,
-            background = edgeButtonBackground,
-            foreground = edgeButtonContent,
-            shape = connectedShape(0, 3),
-            iconSize = if (isTranslucent) 19.dp else 20.dp,
-            modifier = Modifier.weight(1f).height(if (isTranslucent) 44.dp else 48.dp),
-        )
-        val isCustomAudio = state.speed != 1f || state.pitch != 1f
-        PlayerModeButton(
-            active = isCustomAudio,
-            description = "Audio controls",
-            icon = if (isCustomAudio) Icons.Rounded.Tune else Icons.Rounded.VolumeUp,
-            onClick = onOpenAudioControls,
-            background = edgeButtonBackground,
-            foreground = edgeButtonContent,
-            shape = connectedShape(1, 3),
-            iconSize = if (isTranslucent) 19.dp else 20.dp,
-            modifier = Modifier.weight(1f).height(if (isTranslucent) 44.dp else 48.dp),
-            haptic = HapticFeedbackType.ContextClick,
-        )
-        PlayerModeButton(
-            active = state.repeatMode != Player.REPEAT_MODE_OFF,
-            description = when (state.repeatMode) {
-                Player.REPEAT_MODE_ONE -> "Repeat one"
-                Player.REPEAT_MODE_ALL -> "Repeat all"
-                else -> "Repeat off"
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+        LiquidGlassSurface(
+            onClick = { expanded = !expanded },
+            glassModifier = Modifier.liquidGlassChrome(
+                shape,
+                LocalLiquidGlass.current,
+                LiquidGlassPreset.PlayerControls,
+            ),
+            shape = shape,
+            color = liquidGlassContainerColor(container),
+            contentColor = content,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                UtilityControl(
+                    icon = if (expanded) Icons.Rounded.KeyboardArrowLeft else Icons.Rounded.KeyboardArrowRight,
+                    description = if (expanded) "Hide playback modes" else "Show playback modes",
+                    active = false,
+                    onClick = { expanded = !expanded },
+                )
+                AnimatedVisibility(
+                    visible = expanded,
+                    enter = expandHorizontally(tween(220)) + fadeIn(tween(180)),
+                    exit = shrinkHorizontally(tween(180)) + fadeOut(tween(120)),
+                ) {
+                    Row {
+                        UtilityControl(
+                            icon = Icons.Rounded.Shuffle,
+                            description = if (state.shuffleEnabled) "Shuffle on" else "Shuffle off",
+                            active = state.shuffleEnabled,
+                            onClick = player::toggleShuffle,
+                        )
+                        UtilityControl(
+                            icon = if (customAudio) Icons.Rounded.Tune else Icons.Rounded.VolumeUp,
+                            description = "Audio controls",
+                            active = customAudio,
+                            onClick = onOpenAudioControls,
+                        )
+                        UtilityControl(
+                            icon = if (state.repeatMode == Player.REPEAT_MODE_ONE) {
+                                Icons.Rounded.RepeatOne
+                            } else {
+                                Icons.Rounded.Repeat
+                            },
+                            description = repeatDescription,
+                            active = state.repeatMode != Player.REPEAT_MODE_OFF,
+                            onClick = player::cycleRepeatMode,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UtilityControl(
+    icon: ImageVector,
+    description: String,
+    active: Boolean,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        if (pressed) 0.88f else 1f,
+        ExpressiveMotion.spatialSpring(),
+        label = "utilityPress",
+    )
+    Box(
+        modifier = Modifier
+            .size(46.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(
+                interactionSource = interaction,
+                indication = androidx.compose.material3.ripple(bounded = false, radius = 22.dp),
+                onClick = hapticClick(
+                    if (active) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
+                    onClick,
+                ),
+            )
+            .semantics {
+                selected = active
+                stateDescription = description
             },
-            icon = if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-            onClick = player::cycleRepeatMode,
-            background = edgeButtonBackground,
-            foreground = edgeButtonContent,
-            shape = connectedShape(2, 3),
-            iconSize = if (isTranslucent) 19.dp else 20.dp,
-            modifier = Modifier.weight(1f).height(if (isTranslucent) 44.dp else 48.dp),
-            // Repeat one is the last stop before off.
-            haptic = if (state.repeatMode == Player.REPEAT_MODE_ONE) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            icon,
+            contentDescription = description,
+            tint = if (active) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                androidx.compose.material3.LocalContentColor.current
+            },
+            modifier = Modifier.size(20.dp),
         )
+        if (active) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 4.dp)
+                    .size(3.dp)
+                    .background(MaterialTheme.colorScheme.primary, CircleShape),
+            )
+        }
     }
 }
 

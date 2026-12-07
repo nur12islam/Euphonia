@@ -191,6 +191,7 @@ fun HomeScreen(
             ExpressiveHeader(
                 title = "Statistics",
                 actions = {
+                    HeaderActionIcon(Icons.Rounded.BarChart, "Listening stats", onOpenListeningStats)
                     HeaderActionIcon(Icons.Rounded.Search, "Search", onOpenSearch)
                     IconButton(onClick = onOpenSettings) {
                         val displayAvatar = uiState.stats?.avatarUrl ?: avatarUrl

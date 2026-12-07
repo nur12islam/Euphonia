@@ -5,7 +5,6 @@ package com.euphonia.music.ui.player
 import com.euphonia.music.data.local.SeekbarStyle
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.CheckCircle
-import com.euphonia.music.data.playlist.isLikedIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.luminance
@@ -65,7 +64,6 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.layout.boundsInRoot
-import com.euphonia.music.ui.player.automix.AutoMixPopupState
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -138,7 +136,6 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FastRewind
-import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
@@ -261,7 +258,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.palette.graphics.Palette
 import coil.imageLoader
@@ -283,7 +279,6 @@ import com.euphonia.music.playback.formatSampleRateKHz
 import com.euphonia.music.playback.withoutProgress
 import com.euphonia.music.playback.isSpatialAudioCodec
 import com.euphonia.music.playback.qualityBadgeLabel
-import com.euphonia.music.playback.SignalPathReport
 import com.euphonia.music.playback.PlaybackProgressState
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.euphonia.music.data.artwork.ArtworkNormalizer
@@ -353,17 +348,11 @@ internal fun FullPlayerLandscape(
     ambientColor: Color,
     ambientCompanion: Color,
     ambientDeep: Color,
-    isLiked: Boolean,
-    onToggleLiked: () -> Unit,
     onDoubleTapLike: () -> Unit,
-    youTubeLiked: Boolean?,
-    onToggleYouTubeLike: () -> Unit,
     onOpenArtist: (String) -> Unit,
-    onTabChange: (FullPlayerTab) -> Unit,
+    timelineActions: @Composable () -> Unit = {},
     shownDismissY: Float,
     swipeThreshold: Float,
-    onOpenSignalPath: () -> Unit = {},
-    autoMixUi: AutoMixPopupState,
     onOpenAudioControls: () -> Unit = {},
     showAutoEqInVolumePanel: Boolean = true,
     isVideoActive: Boolean = false,
@@ -399,157 +388,110 @@ internal fun FullPlayerLandscape(
                 .weight(1.15f)
                 .fillMaxHeight()
                 .padding(start = 12.dp, end = 32.dp, top = 12.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.Top,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
+                Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        track.title,
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            letterSpacing = (-0.35).sp,
-                            fontWeight = FontWeight.ExtraBold,
-                        ),
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .playingMarquee(state.isPlaying && windowActive),
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    val splitArtists = remember(track.artist) {
-                        com.euphonia.music.util.ArtistHelper.splitArtists(track.artist)
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .playingMarquee(state.isPlaying && windowActive),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        splitArtists.forEachIndexed { index, artName ->
-                            Text(
-                                text = artName,
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontSize = 17.sp,
-                                    fontWeight = FontWeight.Medium,
-                                ),
-                                color = Color.White.copy(alpha = 0.72f),
-                                maxLines = 1,
-                                modifier = Modifier
-                                    .clickable(
-                                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                                        indication = null,
-                                        onClick = hapticClick { onOpenArtist(artName) },
-                                    ),
-                            )
-                            if (index < splitArtists.lastIndex) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            track.title,
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                letterSpacing = (-0.35).sp,
+                                fontWeight = FontWeight.ExtraBold,
+                            ),
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .playingMarquee(state.isPlaying && windowActive),
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        val splitArtists = remember(track.artist) {
+                            com.euphonia.music.util.ArtistHelper.splitArtists(track.artist)
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .playingMarquee(state.isPlaying && windowActive),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            splitArtists.forEachIndexed { index, artName ->
                                 Text(
-                                    text = ", ",
+                                    text = artName,
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontSize = 17.sp,
-                                        fontWeight = FontWeight.Normal,
+                                        fontWeight = FontWeight.Medium,
                                     ),
-                                    color = Color.White.copy(alpha = 0.50f),
+                                    color = Color.White.copy(alpha = 0.72f),
                                     maxLines = 1,
+                                    modifier = Modifier
+                                        .clickable(
+                                            interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                                            indication = null,
+                                            onClick = hapticClick { onOpenArtist(artName) },
+                                        ),
                                 )
+                                if (index < splitArtists.lastIndex) {
+                                    Text(
+                                        text = ", ",
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontSize = 17.sp,
+                                            fontWeight = FontWeight.Normal,
+                                        ),
+                                        color = Color.White.copy(alpha = 0.50f),
+                                        maxLines = 1,
+                                    )
+                                }
                             }
                         }
                     }
                 }
 
-                Spacer(Modifier.width(16.dp))
+                Spacer(Modifier.height(20.dp))
 
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    PlayerLikeButton(
-                        liked = isLiked,
-                        onClick = hapticClick(if (isLiked) HapticFeedbackType.ToggleOff else HapticFeedbackType.Confirm, onToggleLiked),
-                        size = 50.dp,
-                    )
-                    val lyricsInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                    val isLyricsPressed by lyricsInteraction.collectIsPressedAsState()
-                    val lyricsScale by animateFloatAsState(
-                        targetValue = if (isLyricsPressed) 0.82f else 1.0f,
-                        animationSpec = ExpressiveMotion.spatialSpring(),
-                        label = "landscapeLyricsScale",
-                    )
-                    LiquidGlassSurface(
-                        glassModifier = Modifier.liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.PlayerControls, interactionSource = lyricsInteraction),
-                        onClick = hapticClick { onTabChange(FullPlayerTab.LYRICS) },
-                        interactionSource = lyricsInteraction,
-                        shape = CircleShape,
-                        color = liquidGlassContainerColor(Color.White.copy(alpha = 0.14f)),
-                        contentColor = Color.White.copy(alpha = 0.90f),
-                        tonalElevation = 0.dp,
-                        shadowElevation = 0.dp,
-                        modifier = Modifier
-                            .size(50.dp)
-                            .graphicsLayer {
-                                scaleX = lyricsScale
-                                scaleY = lyricsScale
-                            },
-                    ) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.Rounded.FormatQuote,
-                                contentDescription = "Show lyrics",
-                                modifier = Modifier.size(26.dp),
-                            )
-                        }
-                    }
-                }
+                SeekBar(
+                    progressState = progressState ?: player.progressState,
+                    isPlaying = state.isPlaying,
+                    trackKey = track.videoId ?: "${track.artist}|${track.title}",
+                    seekbarStyle = seekbarStyle,
+                    wavyEnabled = wavySeekbarEnabled,
+                    onSeek = player::seekTo,
+                    isTranslucent = LocalLiquidGlass.current,
+                    fallbackDurationMs = track.durationMs ?: state.durationMs,
+                    primaryColor = ambientColor,
+                    secondaryColor = ambientCompanion,
+                    tertiaryColor = ambientDeep,
+                    telemetry = state.deckBlendTelemetry,
+                )
+
+                Spacer(Modifier.height(4.dp))
+
+                timelineActions()
             }
-
-            Spacer(Modifier.height(20.dp))
-
-            SeekBar(
-                progressState = progressState ?: player.progressState,
-                isPlaying = state.isPlaying,
-                trackKey = track.videoId ?: "${track.artist}|${track.title}",
-                seekbarStyle = seekbarStyle,
-                wavyEnabled = wavySeekbarEnabled,
-                onSeek = player::seekTo,
-                isTranslucent = LocalLiquidGlass.current,
-                fallbackDurationMs = track.durationMs ?: state.durationMs,
-                primaryColor = ambientColor,
-                secondaryColor = ambientCompanion,
-                tertiaryColor = ambientDeep,
-                telemetry = state.deckBlendTelemetry,
-            )
-
-            Spacer(Modifier.height(0.dp))
-
-            val signalPath by player.signalPath.collectAsStateWithLifecycle()
-            AppleMusicQualityBadge(
-                state = state,
-                signalPath = signalPath,
-                isTranslucent = LocalLiquidGlass.current,
-                autoMixUi = autoMixUi,
-                progressState = progressState,
-                onClick = onOpenSignalPath,
-                modifier = Modifier.offset(y = (-2).dp),
-            )
             Spacer(Modifier.height(14.dp))
-
-            MainControls(state, player, isTranslucent = LocalLiquidGlass.current)
-
-            Spacer(Modifier.height(30.dp))
 
             PlayerUtilityControls(
                 state = state,
                 player = player,
                 isTranslucent = LocalLiquidGlass.current,
                 onOpenAudioControls = onOpenAudioControls,
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.fillMaxWidth(),
             )
+
+            Spacer(Modifier.height(10.dp))
+
+            MainControls(state, player, isTranslucent = LocalLiquidGlass.current)
         }
     }
 }

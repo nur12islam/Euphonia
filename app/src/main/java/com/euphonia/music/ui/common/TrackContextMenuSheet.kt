@@ -55,6 +55,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Link
@@ -450,6 +451,8 @@ fun TrackContextMenuSheet(
     onRemoveFromPlaylist: (() -> Unit)? = null,
     onRemoveFromQueue: (() -> Unit)? = null,
     onWatchVideo: (() -> Unit)? = null,
+    onOpenSignalPath: (() -> Unit)? = null,
+    onOpenAutoMix: (() -> Unit)? = null,
     isVideoActive: Boolean = false,
     canWatchVideo: Boolean = true,
     genreResolverViewModel: GenreRowViewModel = hiltViewModel(),
@@ -672,6 +675,8 @@ fun TrackContextMenuSheet(
                 onRemoveFromPlaylist = onRemoveFromPlaylist,
                 onRemoveFromQueue = onRemoveFromQueue,
                 onWatchVideo = onWatchVideo,
+                onOpenSignalPath = onOpenSignalPath,
+                onOpenAutoMix = onOpenAutoMix,
                 isVideoActive = isVideoActive,
                 canWatchVideo = canWatchVideo,
                 resolvedGenre = resolvedGenre,
@@ -707,6 +712,8 @@ fun TrackContextMenuSheet(
                 onRemoveFromPlaylist = onRemoveFromPlaylist,
                 onRemoveFromQueue = onRemoveFromQueue,
                 onWatchVideo = onWatchVideo,
+                onOpenSignalPath = onOpenSignalPath,
+                onOpenAutoMix = onOpenAutoMix,
                 isVideoActive = isVideoActive,
                 canWatchVideo = canWatchVideo,
                 resolvedGenre = resolvedGenre,
@@ -747,6 +754,8 @@ private fun ColumnScope.RedesignedTrackMenuContent(
     onRemoveFromPlaylist: (() -> Unit)?,
     onRemoveFromQueue: (() -> Unit)?,
     onWatchVideo: (() -> Unit)?,
+    onOpenSignalPath: (() -> Unit)?,
+    onOpenAutoMix: (() -> Unit)?,
     isVideoActive: Boolean,
     canWatchVideo: Boolean,
     resolvedGenre: String?,
@@ -959,6 +968,18 @@ private fun ColumnScope.RedesignedTrackMenuContent(
                             openDetails()
                         }
                     }
+                    if (onOpenSignalPath != null) add {
+                        MenuActionRow(Icons.Rounded.GraphicEq, stringResource(R.string.signal_title), quiet = true, enabled = !dismissing) {
+                            onOpenSignalPath()
+                            dismissMenu()
+                        }
+                    }
+                    if (onOpenAutoMix != null) add {
+                        MenuActionRow(Icons.Rounded.Shuffle, "AutoMix transition", quiet = true, enabled = !dismissing) {
+                            onOpenAutoMix()
+                            dismissMenu()
+                        }
+                    }
                     if (capabilities.showRecommendationExclusion && !isLocalFile && isSong) add {
                         MenuActionRow(Icons.Rounded.ThumbDown, stringResource(R.string.menu_dont_recommend), quiet = true, enabled = !dismissing) {
                             exclusionViewModel.exclude(playable)
@@ -1035,6 +1056,8 @@ private fun ColumnScope.ClassicTrackMenuContent(
     onRemoveFromPlaylist: (() -> Unit)?,
     onRemoveFromQueue: (() -> Unit)?,
     onWatchVideo: (() -> Unit)?,
+    onOpenSignalPath: (() -> Unit)?,
+    onOpenAutoMix: (() -> Unit)?,
     isVideoActive: Boolean,
     canWatchVideo: Boolean,
     resolvedGenre: String?,
@@ -1230,6 +1253,22 @@ private fun ColumnScope.ClassicTrackMenuContent(
                 add { pos ->
                     ClassicMenuActionRow(Icons.Rounded.Info, stringResource(R.string.menu_details_specs), position = pos, enabled = !dismissing) {
                         openDetails()
+                    }
+                }
+                if (onOpenSignalPath != null) {
+                    add { pos ->
+                        ClassicMenuActionRow(Icons.Rounded.GraphicEq, stringResource(R.string.signal_title), position = pos, enabled = !dismissing) {
+                            onOpenSignalPath()
+                            dismissMenu()
+                        }
+                    }
+                }
+                if (onOpenAutoMix != null) {
+                    add { pos ->
+                        ClassicMenuActionRow(Icons.Rounded.Shuffle, "AutoMix transition", position = pos, enabled = !dismissing) {
+                            onOpenAutoMix()
+                            dismissMenu()
+                        }
                     }
                 }
                 if (capabilities.showRecommendationExclusion && !isLocalFile && isSong) {
