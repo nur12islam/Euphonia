@@ -2053,15 +2053,12 @@ internal fun FullPlayer(
                                     // them for the lyrics screen's Full Screen + options pair.
                                     timelineActions()
                                     Spacer(Modifier.height(12.dp))
-                                    PlayerUtilityControls(
+                                    MainControls(
                                         state = state,
                                         player = player,
                                         isTranslucent = LocalLiquidGlass.current || showFullBleed,
-                                        onOpenAudioControls = { showAudioControls = true },
-                                        modifier = Modifier.fillMaxWidth(),
+                                        onUtilityClick = { showAudioControls = true },
                                     )
-                                    Spacer(Modifier.height(10.dp))
-                                    MainControls(state, player, isTranslucent = LocalLiquidGlass.current || showFullBleed)
                                     Spacer(Modifier.height(18.dp))
                                 }
                                 }

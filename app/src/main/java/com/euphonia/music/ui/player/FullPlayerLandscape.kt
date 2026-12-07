@@ -478,17 +478,16 @@ internal fun FullPlayerLandscape(
             }
             Spacer(Modifier.height(14.dp))
 
-            PlayerUtilityControls(
-                state = state,
-                player = player,
-                isTranslucent = LocalLiquidGlass.current,
-                onOpenAudioControls = onOpenAudioControls,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            timelineActions()
 
             Spacer(Modifier.height(10.dp))
 
-            MainControls(state, player, isTranslucent = LocalLiquidGlass.current)
+            MainControls(
+                state = state,
+                player = player,
+                isTranslucent = LocalLiquidGlass.current,
+                onUtilityClick = onOpenAudioControls,
+            )
         }
     }
 }

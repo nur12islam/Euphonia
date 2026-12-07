@@ -354,7 +354,12 @@ internal fun hapticClick(
 }
 
 @Composable
-internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTranslucent: Boolean = false) {
+internal fun MainControls(
+    state: MusicPlayerState,
+    player: MusicPlayer,
+    isTranslucent: Boolean = false,
+    onUtilityClick: () -> Unit = {},
+) {
     val prevInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val isPrevPressed by prevInteraction.collectIsPressedAsState()
     val prevScale by animateFloatAsState(if (isPrevPressed) 0.85f else 1.0f, ExpressiveMotion.spatialSpring(), label = "prevScale")
@@ -487,18 +492,25 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
                 Icon(Icons.Rounded.SkipNext, "Next", Modifier.size(if (isTranslucent) 28.dp else 31.dp))
             }
         }
+        // Utility button (shuffle/audio/repeat) - expands on tap
+        Spacer(Modifier.width(8.dp))
+        PlayerUtilityButton(
+            state = state,
+            player = player,
+            isTranslucent = isTranslucent,
+            onOpenAudioControls = onUtilityClick,
+        )
         }
     }
 }
 
-/** Compact glass box whose arrow reveals the optional playback modes. */
+/** Compact utility button that expands to show shuffle, audio, repeat controls. */
 @Composable
-internal fun PlayerUtilityControls(
+internal fun PlayerUtilityButton(
     state: MusicPlayerState,
     player: MusicPlayer,
     isTranslucent: Boolean = false,
     onOpenAudioControls: () -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val container = if (isTranslucent) {
@@ -519,7 +531,9 @@ internal fun PlayerUtilityControls(
         else -> "Repeat off"
     }
 
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+    // Main button + expandable row
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        // The trigger button (shows arrow when collapsed, back-arrow when expanded)
         LiquidGlassSurface(
             onClick = { expanded = !expanded },
             glassModifier = Modifier.liquidGlassChrome(
@@ -532,54 +546,49 @@ internal fun PlayerUtilityControls(
             contentColor = content,
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
-            // LiquidGlassSurface fills its incoming max constraints. Without an
-            // explicit height and a wrapping width the box stretched to the
-            // whole remaining player column, pushing the transport controls
-            // off-screen.
             modifier = Modifier
                 .height(48.dp)
                 .wrapContentWidth(),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            UtilityControl(
+                icon = if (expanded) Icons.Rounded.KeyboardArrowLeft else Icons.Rounded.KeyboardArrowRight,
+                description = if (expanded) "Hide playback modes" else "Show playback modes",
+                active = false,
+                onClick = { expanded = !expanded },
+                size = 36.dp,
+                iconSize = 18.dp,
+                cornerRadius = 8.dp,
+            )
+        }
+        // Expandable controls (shuffle, audio, repeat)
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandHorizontally(tween(220)) + fadeIn(tween(180)),
+            exit = shrinkHorizontally(tween(180)) + fadeOut(tween(120)),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 UtilityControl(
-                    icon = if (expanded) Icons.Rounded.KeyboardArrowLeft else Icons.Rounded.KeyboardArrowRight,
-                    description = if (expanded) "Hide playback modes" else "Show playback modes",
-                    active = false,
-                    onClick = { expanded = !expanded },
-                    size = 36.dp,
-                    iconSize = 18.dp,
-                    cornerRadius = 8.dp,
+                    icon = Icons.Rounded.Shuffle,
+                    description = if (state.shuffleEnabled) "Shuffle on" else "Shuffle off",
+                    active = state.shuffleEnabled,
+                    onClick = player::toggleShuffle,
                 )
-                AnimatedVisibility(
-                    visible = expanded,
-                    enter = expandHorizontally(tween(220)) + fadeIn(tween(180)),
-                    exit = shrinkHorizontally(tween(180)) + fadeOut(tween(120)),
-                ) {
-                    Row {
-                        UtilityControl(
-                            icon = Icons.Rounded.Shuffle,
-                            description = if (state.shuffleEnabled) "Shuffle on" else "Shuffle off",
-                            active = state.shuffleEnabled,
-                            onClick = player::toggleShuffle,
-                        )
-                        UtilityControl(
-                            icon = if (customAudio) Icons.Rounded.Tune else Icons.Rounded.VolumeUp,
-                            description = "Audio controls",
-                            active = customAudio,
-                            onClick = onOpenAudioControls,
-                        )
-                        UtilityControl(
-                            icon = if (state.repeatMode == Player.REPEAT_MODE_ONE) {
-                                Icons.Rounded.RepeatOne
-                            } else {
-                                Icons.Rounded.Repeat
-                            },
-                            description = repeatDescription,
-                            active = state.repeatMode != Player.REPEAT_MODE_OFF,
-                            onClick = player::cycleRepeatMode,
-                        )
-                    }
-                }
+                UtilityControl(
+                    icon = if (customAudio) Icons.Rounded.Tune else Icons.Rounded.VolumeUp,
+                    description = "Audio controls",
+                    active = customAudio,
+                    onClick = onOpenAudioControls,
+                )
+                UtilityControl(
+                    icon = if (state.repeatMode == Player.REPEAT_MODE_ONE) {
+                        Icons.Rounded.RepeatOne
+                    } else {
+                        Icons.Rounded.Repeat
+                    },
+                    description = repeatDescription,
+                    active = state.repeatMode != Player.REPEAT_MODE_OFF,
+                    onClick = player::cycleRepeatMode,
+                )
             }
         }
     }
