@@ -113,7 +113,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.windowInsetsPadding
 import com.euphonia.music.ui.common.adaptiveContentWidth
 import com.euphonia.music.ui.common.isTabletOrWideScreen
@@ -514,7 +513,7 @@ internal fun PlayerUtilityButton(
     } else {
         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.90f)
     }
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(12.dp)
     val customAudio = state.speed != 1f || state.pitch != 1f
     val repeatDescription = when (state.repeatMode) {
         Player.REPEAT_MODE_ONE -> "Repeat one"
@@ -537,14 +536,17 @@ internal fun PlayerUtilityButton(
             contentColor = content,
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
-            modifier = Modifier.size(36.dp),
+            modifier = Modifier
+                .width(26.dp)
+                .height(32.dp),
         ) {
             UtilityControl(
                 icon = if (expanded) Icons.Rounded.KeyboardArrowLeft else Icons.Rounded.KeyboardArrowRight,
                 description = if (expanded) "Hide playback modes" else "Show playback modes",
                 active = false,
                 onClick = { expanded = !expanded },
-                size = 36.dp,
+                size = 26.dp,
+                height = 32.dp,
                 iconSize = 18.dp,
                 cornerRadius = 8.dp,
             )
@@ -590,6 +592,7 @@ private fun UtilityControl(
     active: Boolean,
     onClick: () -> Unit,
     size: Dp = 48.dp,
+    height: Dp = size,
     iconSize: Dp = 20.dp,
     cornerRadius: Dp = 10.dp,
 ) {
@@ -602,7 +605,8 @@ private fun UtilityControl(
     )
     Box(
         modifier = Modifier
-            .size(size)
+            .width(size)
+            .height(height)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
