@@ -3,6 +3,8 @@ name: Build APK
 on:
   push:
     branches: [main]
+    tags:
+      - 'v*.*.*'
     paths-ignore:
       - '**.md'
       - 'docs/**'
@@ -165,6 +167,56 @@ jobs:
           fi
 
           gh release upload latest-build dist/Euphonia.apk dist/Euphonia-vivo.apk dist/SHA256SUMS.txt --clobber
+
+      - name: Publish stable release
+        if: github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/v') && env.SIGNING_KEY != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          NOTES=$(cat <<EOF
+          ## Euphonia $VERSION
+
+          ### UI & Visual
+          - Translucent Material 3 surfaces across all 19 palettes (Light/Dark/Pure Black)
+          - Smaller header back/minimize button (36dp circle, 20dp icon)
+          - Compact playback-modes pill (shuffle/audio/repeat) with smaller expand arrow
+          - Apple-style floating bottom navigation bar, translucent top bar preserved
+
+          ### Playback Behavior
+          - Default: swipe from Recents now stops audio and tears down the service
+          - **Stop Playback When Swiped Away** toggle in Settings to restore background playback
+          - Existing installs with the setting explicitly off keep their preference
+
+          ### OriginOS / vivo / iQOO
+          - Separate \`Euphonia-vivo.apk\` built as \`com.tencent.qqmusic\` for Origin Island music card
+          - Installs alongside standard app with independent data
+          - Cannot coexist with real QQ Music app
+          - Fixed compact notification action order (previous/play/next)
+
+          ### Other
+          - 19 Monet palettes, Liquid Glass, haptics, motion preserved
+          - GPL-3.0 headers maintained
+
+          ### Downloads
+          - **Stable (API 29+)**: \`Euphonia.apk\`
+          - **vivo/OriginOS (API 29+)**: \`Euphonia-vivo.apk\`
+          - SHA256SUMS included
+          EOF
+          )
+
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" \
+              --title "Euphonia $VERSION" \
+              --notes "$NOTES"
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              --title "Euphonia $VERSION" \
+              --notes "$NOTES"
+          fi
+
+          gh release upload "$GITHUB_REF_NAME" dist/Euphonia.apk dist/Euphonia-vivo.apk dist/SHA256SUMS.txt --clobber
 
   test:
     name: Regression tests
