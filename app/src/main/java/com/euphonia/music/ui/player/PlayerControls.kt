@@ -113,6 +113,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.windowInsetsPadding
 import com.euphonia.music.ui.common.adaptiveContentWidth
 import com.euphonia.music.ui.common.isTabletOrWideScreen
@@ -530,6 +531,13 @@ internal fun PlayerUtilityControls(
             contentColor = content,
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
+            // LiquidGlassSurface fills its incoming max constraints. Without an
+            // explicit height and a wrapping width the box stretched to the
+            // whole remaining player column, pushing the transport controls
+            // off-screen.
+            modifier = Modifier
+                .height(48.dp)
+                .wrapContentWidth(),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 UtilityControl(
