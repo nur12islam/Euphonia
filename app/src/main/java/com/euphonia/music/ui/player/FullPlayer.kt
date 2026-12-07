@@ -1210,12 +1210,12 @@ internal fun FullPlayer(
                                 ),
                                 modifier = Modifier
                                     .align(Alignment.CenterStart)
-                                    .size(44.dp),
+                                    .size(36.dp),
                             ) {
                                 Icon(
                                     if (currentTab != FullPlayerTab.NOW_PLAYING) Icons.Rounded.ArrowBack else Icons.Rounded.ExpandMore,
                                     if (currentTab != FullPlayerTab.NOW_PLAYING) "Back to player" else "Minimize player",
-                                    modifier = Modifier.size(22.dp),
+                                    modifier = Modifier.size(20.dp),
                                 )
                             }
                             // The Now Playing label fades after 10 s so the artwork stays clean;

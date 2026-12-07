@@ -260,6 +260,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -545,6 +546,9 @@ internal fun PlayerUtilityControls(
                     description = if (expanded) "Hide playback modes" else "Show playback modes",
                     active = false,
                     onClick = { expanded = !expanded },
+                    size = 36.dp,
+                    iconSize = 18.dp,
+                    cornerRadius = 8.dp,
                 )
                 AnimatedVisibility(
                     visible = expanded,
@@ -587,6 +591,9 @@ private fun UtilityControl(
     description: String,
     active: Boolean,
     onClick: () -> Unit,
+    size: Dp = 48.dp,
+    iconSize: Dp = 20.dp,
+    cornerRadius: Dp = 10.dp,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -597,15 +604,15 @@ private fun UtilityControl(
     )
     Box(
         modifier = Modifier
-            .size(48.dp)
+            .size(size)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(cornerRadius))
             .clickable(
                 interactionSource = interaction,
-                indication = androidx.compose.material3.ripple(bounded = false, radius = 24.dp),
+                indication = androidx.compose.material3.ripple(bounded = false, radius = size / 2),
                 onClick = hapticClick(
                     if (active) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
                     onClick,
@@ -625,7 +632,7 @@ private fun UtilityControl(
             } else {
                 androidx.compose.material3.LocalContentColor.current
             },
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(iconSize),
         )
         if (active) {
             Box(
