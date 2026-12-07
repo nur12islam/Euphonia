@@ -275,10 +275,7 @@ import com.euphonia.music.data.playlist.LIKED_SONGS_MODE
 import com.euphonia.music.playback.MusicPlayer
 import com.euphonia.music.playback.MusicPlayerState
 import com.euphonia.music.playback.PlaybackChromeState
-import com.euphonia.music.playback.formatSampleRateKHz
 import com.euphonia.music.playback.withoutProgress
-import com.euphonia.music.playback.isSpatialAudioCodec
-import com.euphonia.music.playback.qualityBadgeLabel
 import com.euphonia.music.playback.PlaybackProgressState
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.euphonia.music.data.artwork.ArtworkNormalizer
