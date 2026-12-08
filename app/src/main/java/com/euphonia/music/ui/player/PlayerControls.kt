@@ -501,6 +501,7 @@ internal fun PlayerUtilityButton(
     player: MusicPlayer,
     isTranslucent: Boolean = false,
     onOpenAudioControls: () -> Unit = {},
+    modifier: Modifier = Modifier,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val container = if (isTranslucent) {
@@ -522,7 +523,7 @@ internal fun PlayerUtilityButton(
     }
 
     // Main button + expandable row
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         // The trigger button (shows arrow when collapsed, back-arrow when expanded)
         LiquidGlassSurface(
             onClick = { expanded = !expanded },

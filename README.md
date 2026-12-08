@@ -138,11 +138,11 @@ For audio lovers, Euphonia packs Bit-Perfect USB DAC output, Lossless FLAC addon
 
 ### Installation
 
-**Current stable:** [v5.4.3](https://github.com/nur12islam/Euphonia/releases/tag/v5.4.3) · versionCode 38 · Android 10+ (API 29+)
+**Current stable:** [v5.4.4](https://github.com/nur12islam/Euphonia/releases/tag/v5.4.4) · versionCode 39 · Android 10+ (API 29+)
 
 | Channel | Source | Notes |
 |:---|:---|:---|
-| **Stable Release** | [v5.4.3](https://github.com/nur12islam/Euphonia/releases/tag/v5.4.3) | Signed universal APK • Android 10+ (API 29+) |
+| **Stable Release** | [v5.4.4](https://github.com/nur12islam/Euphonia/releases/tag/v5.4.4) | Signed universal APK • Android 10+ (API 29+) |
 | **Latest Development** | [Euphonia.apk](https://github.com/nur12islam/Euphonia/releases/download/latest-build/Euphonia.apk) | Automated signed build • Android 10+ (API 29+) |
 | **vivo / iQOO (OriginOS)** | [Euphonia-vivo.apk](https://github.com/nur12islam/Euphonia/releases/download/latest-build/Euphonia-vivo.apk) | `com.tencent.qqmusic` package for Origin Island music card; installs separately, cannot coexist with real QQ Music |
 | **All Releases** | [GitHub Releases](https://github.com/nur12islam/Euphonia/releases) • [SHA256SUMS](https://github.com/nur12islam/Euphonia/releases/download/latest-build/SHA256SUMS.txt) | Stable & development builds |

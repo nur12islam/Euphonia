@@ -180,7 +180,7 @@ jobs:
 
           ### UI & Visual
           - Utility controls (shuffle / audio / repeat) sit in their own row above the transport controls and expand in place with a slide-and-fade animation
-          - Utility arrow matches the 26x32dp overflow (three-dot) button and expands to the normal 48dp shuffle / audio / repeat controls
+          - Utility arrow sits left-aligned above the transport controls, matches the 26x32dp overflow button when collapsed, and expands to the normal 48dp shuffle / audio / repeat controls
           - Smaller header back/minimize button (36dp circle, 20dp icon)
           - Translucent Material 3 surfaces across all 19 palettes (Light/Dark/Pure Black)
           - Apple-style floating bottom navigation bar, translucent top bar preserved

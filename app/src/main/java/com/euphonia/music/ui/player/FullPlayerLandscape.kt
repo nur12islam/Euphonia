@@ -484,6 +484,7 @@ internal fun FullPlayerLandscape(
                 player = player,
                 isTranslucent = LocalLiquidGlass.current,
                 onOpenAudioControls = onOpenAudioControls,
+                modifier = Modifier.align(Alignment.Start),
             )
             Spacer(Modifier.height(10.dp))
 

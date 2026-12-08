@@ -2059,6 +2059,7 @@ internal fun FullPlayer(
                                         player = player,
                                         isTranslucent = LocalLiquidGlass.current || showFullBleed,
                                         onOpenAudioControls = { showAudioControls = true },
+                                        modifier = Modifier.align(Alignment.Start),
                                     )
                                     Spacer(Modifier.height(10.dp))
                                     MainControls(
