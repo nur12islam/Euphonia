@@ -179,6 +179,7 @@ jobs:
           ## Euphonia $VERSION
 
           ### UI & Visual
+          - Sleep timer is available from the player's three-dot menu and from the top of Settings
           - Utility controls (shuffle / audio / repeat) sit in their own row above the transport controls and expand in place with a slide-and-fade animation
           - Utility arrow sits left-aligned above the transport controls, matches the 26x32dp overflow button when collapsed, and expands to the normal 48dp shuffle / audio / repeat controls
           - Smaller header back/minimize button (36dp circle, 20dp icon)

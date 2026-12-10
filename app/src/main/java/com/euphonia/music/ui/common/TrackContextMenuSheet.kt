@@ -30,7 +30,6 @@ import kotlinx.coroutines.CoroutineStart
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -70,13 +69,11 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.ThumbDown
 import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -104,7 +101,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import com.euphonia.music.R
 import com.euphonia.music.data.local.DOWNLOAD_QUALITY_SELECT_AT_DOWNLOAD_TIME
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -564,75 +560,7 @@ fun TrackContextMenuSheet(
     }
 
     if (showTimerDialog) {
-        var customMinutes by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
-        val customDuration = customMinutes.toIntOrNull()?.takeIf { it > 0 }
-        var showCustomDialog by remember { mutableStateOf(false) }
-
-        if (showCustomDialog) {
-            AlertDialog(
-                onDismissRequest = { showCustomDialog = false },
-                title = { Text(stringResource(R.string.menu_custom_sleep_timer)) },
-                text = {
-                    OutlinedTextField(
-                        value = customMinutes,
-                        onValueChange = { customMinutes = it },
-                        label = { Text(stringResource(R.string.menu_minutes)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        isError = customMinutes.isNotEmpty() && customDuration == null,
-                        supportingText = {
-                            if (customMinutes.isNotEmpty() && customDuration == null) {
-                                Text(stringResource(R.string.menu_positive_number))
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                },
-                confirmButton = {
-                    TextButton(
-                        enabled = customDuration != null,
-                        onClick = {
-                            customDuration?.let { musicPlayer.setSleepTimerMinutes(it) }
-                            showCustomDialog = false
-                            showTimerDialog = false
-                        },
-                    ) { Text(stringResource(R.string.menu_set_timer)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showCustomDialog = false }) { Text(stringResource(R.string.common_cancel)) }
-                }
-            )
-        }
-
-        androidx.compose.ui.window.Dialog(onDismissRequest = { showTimerDialog = false }) {
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(Modifier.padding(20.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.menu_sleep_timer), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        androidx.compose.material3.IconButton(
-                            onClick = { showCustomDialog = true },
-                            modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                        ) {
-                            Icon(Icons.Rounded.Add, stringResource(R.string.menu_custom_timer))
-                        }
-                    }
-                    Spacer(Modifier.height(16.dp))
-                    listOf(0, 15, 30, 60).forEach { minutes ->
-                        TextButton(
-                            onClick = {
-                                musicPlayer.setSleepTimerMinutes(minutes)
-                                showTimerDialog = false
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) { Text(if (minutes == 0) stringResource(R.string.menu_timer_off) else stringResource(R.string.menu_timer_minutes, minutes)) }
-                    }
-                }
-            }
-        }
+        SleepTimerDialog(musicPlayer = musicPlayer, onDismiss = { showTimerDialog = false })
     }
 
     val sheetShape = if (useLegacyTrackMenu) RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp) else RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
@@ -869,6 +797,12 @@ private fun ColumnScope.RedesignedTrackMenuContent(
                         MenuActionRow(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.menu_add_queue), enabled = !dismissing) {
                             musicPlayer.addToQueue(playable)
                             dismissMenu()
+                        }
+                    }
+
+                    add {
+                        MenuActionRow(Icons.Rounded.Timer, stringResource(R.string.menu_sleep_timer), enabled = !dismissing) {
+                            openTimer()
                         }
                     }
 
@@ -1141,6 +1075,14 @@ private fun ColumnScope.ClassicTrackMenuContent(
                             }
                         }
                     }
+                }
+                add { pos ->
+                    ClassicMenuActionRow(
+                        icon = Icons.Rounded.Timer,
+                        label = stringResource(R.string.menu_sleep_timer),
+                        position = pos,
+                        enabled = !dismissing,
+                    ) { openTimer() }
                 }
                 if (isLocalFile) {
                     add { pos ->

@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -653,6 +654,15 @@ class SettingsViewModel @Inject constructor(
     fun setButtonNowPlayingEnabled(enabled: Boolean) = launchSettingsAction("update button now playing setting") {
         settingsPreferences.setButtonNowPlayingEnabled(enabled)
     }
+
+    /**
+     * Whole minutes left on the sleep timer, or null when it is off. Rounded up
+     * so the Settings subtitle never reads "0 min left" while audio still plays.
+     */
+    val sleepTimerRemainingMinutes: StateFlow<Int?> = musicPlayer.state
+        .map { state -> state.sleepTimerRemainingMs?.let { ((it + 59_999L) / 60_000L).toInt() } }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SettingsSharing, null)
 
     // ── Music Haptics (Apple Music-style rhythm synchronization) ──
 

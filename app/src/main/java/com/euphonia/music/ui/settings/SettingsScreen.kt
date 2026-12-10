@@ -262,6 +262,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import java.util.Locale
 
 import com.euphonia.music.ui.player.LocalMiniPlayerScrollClearance
+import com.euphonia.music.ui.player.LocalMusicPlayer
 import com.euphonia.music.R
 import com.euphonia.music.data.local.AccentMode
 import com.euphonia.music.data.local.ThemeMode
@@ -275,6 +276,7 @@ import com.euphonia.music.playback.LoudnessMode
 import com.euphonia.music.data.local.eqBandLabel
 import com.euphonia.music.ui.common.ConnectedButtonGroup
 import com.euphonia.music.ui.common.ConnectedButtonItem
+import com.euphonia.music.ui.common.SleepTimerDialog
 import com.euphonia.music.ui.common.ExpressiveHeader
 import com.euphonia.music.ui.common.safeDrawingBottomPadding
 import com.euphonia.music.ui.common.safeHorizontalContentPadding
@@ -411,6 +413,7 @@ fun SettingsScreen(
 ) {
     val session by viewModel.session.collectAsStateWithLifecycle()
     val jamUiState by jamViewModel.uiState.collectAsStateWithLifecycle()
+    val sleepTimerRemainingMinutes by viewModel.sleepTimerRemainingMinutes.collectAsStateWithLifecycle()
     val avatarUrl by viewModel.avatarUrl.collectAsStateWithLifecycle()
     val theme by viewModel.theme.collectAsStateWithLifecycle()
     val misc by viewModel.misc.collectAsStateWithLifecycle()
@@ -493,6 +496,7 @@ fun SettingsScreen(
     var showCookieLoginDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showJamSheet by remember { mutableStateOf(false) }
+    var showSleepTimerDialog by remember { mutableStateOf(false) }
 
     // Show Playback Health Check dialog
     fun showHealthCheckDialog(report: com.euphonia.music.feature.vivo.HealthReport) {
@@ -692,6 +696,22 @@ fun SettingsScreen(
             ) {
                 when (tab) {
                     null -> {
+                        item {
+                            SettingsGroup(rowCount = 1) { _, position ->
+                                SettingsActionCard(
+                                    icon = Icons.Rounded.Timer,
+                                    iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                                    iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    title = stringResource(R.string.menu_sleep_timer),
+                                    subtitle = sleepTimerRemainingMinutes
+                                        ?.let { stringResource(R.string.settings_sleep_timer_remaining, it) }
+                                        ?: stringResource(R.string.settings_sleep_timer_sub),
+                                    onClick = { showSleepTimerDialog = true },
+                                    position = position,
+                                )
+                            }
+                        }
+
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel("Collaboration & Social")
@@ -2846,6 +2866,13 @@ fun SettingsScreen(
         EuphoniaJamSheet(
             viewModel = jamViewModel,
             onDismiss = { showJamSheet = false },
+        )
+    }
+
+    if (showSleepTimerDialog) {
+        SleepTimerDialog(
+            musicPlayer = LocalMusicPlayer.current,
+            onDismiss = { showSleepTimerDialog = false },
         )
     }
 

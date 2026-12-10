@@ -656,6 +656,8 @@
     <string name="menu_custom_timer">Custom Timer</string>
     <string name="menu_timer_off">Off</string>
     <string name="menu_timer_minutes">%1$d minutes</string>
+    <string name="settings_sleep_timer_sub">Stop playback after 15, 30 or 60 minutes, or a custom time</string>
+    <string name="settings_sleep_timer_remaining">%1$d min remaining</string>
     <string name="menu_add_queue">Add to queue</string>
     <string name="menu_open_lastfm">Open in Last.fm</string>
     <string name="menu_copy_link">Copy link</string>
