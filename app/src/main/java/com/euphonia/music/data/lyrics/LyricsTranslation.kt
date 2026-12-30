@@ -179,11 +179,13 @@ object LyricsTranslation {
     suspend fun romanize(trackId: String, lines: List<LyricLine>): RomanizationResult {
         if (lines.isEmpty()) return RomanizationResult.Unavailable
 
-        val slots = flatten(lines)
-        if (slots.isEmpty()) return RomanizationResult.Unavailable
-        if (!containsNonLatinText(slots)) return RomanizationResult.AlreadyRomanized
+        val allSlots = flatten(lines)
+        if (allSlots.isEmpty()) return RomanizationResult.Unavailable
+        val slots = romanizationSlots(lines)
+        if (slots.isEmpty()) return RomanizationResult.AlreadyRomanized
 
-        val key = cacheKey(trackId, "romanize", slots)
+        // Earlier versions included Latin-only rows in the romanization batch.
+        val key = cacheKey(trackId, "romanize-v2", slots)
         val cached = loadFromCache(key)
         if (cached != null && cached.version == CACHE_FORMAT_VERSION && cached.texts.size == slots.size) {
             return RomanizationResult.Romanized(
@@ -220,6 +222,9 @@ object LyricsTranslation {
             false,
         )
     }
+
+    internal fun romanizationSlots(lines: List<LyricLine>): List<TextSlot> =
+        flatten(lines).filter { containsNonLatinText(listOf(it)) }
 
     internal fun flatten(lines: List<LyricLine>): List<TextSlot> {
         val slots = ArrayList<TextSlot>(lines.size)

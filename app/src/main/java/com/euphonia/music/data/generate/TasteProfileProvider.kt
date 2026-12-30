@@ -2,10 +2,14 @@ package com.euphonia.music.data.generate
 
 import com.euphonia.music.data.local.SessionPreferences
 import com.euphonia.music.data.local.awaitLoadedSession
+import com.euphonia.music.data.local.db.SongPlayStatsDao
+import com.euphonia.music.data.local.db.RecommendationExclusionDao
+import com.euphonia.music.util.ArtistHelper
 import com.euphonia.music.data.music.InnerTubeMusicApi
 import com.euphonia.music.data.music.YouTubeMusicTrack
 import com.euphonia.music.data.network.LastFmApiService
 import com.euphonia.music.data.ytmusic.YtMusicAuthManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -32,6 +36,8 @@ class TasteProfileProvider @Inject constructor(
     private val sessionPreferences: SessionPreferences,
     private val innerTube: InnerTubeMusicApi,
     private val ytMusicAuth: YtMusicAuthManager,
+    private val songPlayStatsDao: SongPlayStatsDao,
+    private val recommendationExclusionDao: RecommendationExclusionDao,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private val mutex = Mutex()
@@ -57,6 +63,8 @@ class TasteProfileProvider @Inject constructor(
             val body = response.body()?.string() ?: return null
             val parsed = json.parseToJsonElement(body).jsonObject
             if (parsed["error"] != null) null else parsed
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (e: Exception) {
             null
         }
@@ -87,8 +95,24 @@ class TasteProfileProvider @Inject constructor(
         var ytMusicRecentRaw: List<GeneratedTrack> = emptyList()
         var ytMusicLikedRaw: List<GeneratedTrack> = emptyList()
         var ytMusicFeedRaw: List<GeneratedTrack> = emptyList()
+        var localTop: List<GeneratedTrack> = emptyList()
 
         coroutineScope {
+            // Read only existing device history, in parallel with account
+            // metadata. This also personalizes Home for users without Last.fm.
+            val localTasteDeferred = async(Dispatchers.IO) {
+                try {
+                    val now = System.currentTimeMillis()
+                    val stats = songPlayStatsDao.mostPlayedSince(now - 30L * 86_400_000L, 100)
+                        .ifEmpty { songPlayStatsDao.recentlyPlayed(50) }
+                    val excluded = recommendationExclusionDao.getAll().mapTo(mutableSetOf()) { it.trackKey }
+                    localListeningTaste(stats, excluded, now)
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (_: Exception) {
+                    emptyList()
+                }
+            }
             val ytTasteDeferred = async(Dispatchers.IO) {
                 runCatching { innerTube.fetchTasteSignals() }.getOrNull()
             }
@@ -126,12 +150,13 @@ class TasteProfileProvider @Inject constructor(
             ytMusicRecentRaw = ytTaste?.recentTracks.orEmpty().map { it.toGeneratedTrack() }
             ytMusicLikedRaw = ytTaste?.likedTracks.orEmpty().map { it.toGeneratedTrack() }
             ytMusicFeedRaw = ytTaste?.feedTracks.orEmpty().map { it.toGeneratedTrack() }
+            localTop = localTasteDeferred.await()
         }
 
         val hadLastFmTaste = topTracksRaw.isNotEmpty() || recentRaw.isNotEmpty() ||
             topArtistNames.isNotEmpty() || topTags.isNotEmpty()
-        val hasPersonalSignals = hadLastFmTaste || ytMusicRecentRaw.isNotEmpty() ||
-            ytMusicLikedRaw.isNotEmpty() || ytMusicFeedRaw.isNotEmpty()
+        val hasPersonalSignals = hadLastFmTaste || localTop.isNotEmpty() ||
+            ytMusicRecentRaw.isNotEmpty() || ytMusicLikedRaw.isNotEmpty() || ytMusicFeedRaw.isNotEmpty()
 
         // Seamless chart seeding fallback if user data is missing or user is a guest
         if (!hasPersonalSignals) {
@@ -169,14 +194,19 @@ class TasteProfileProvider @Inject constructor(
             .entries
             .sortedByDescending { it.value }
             .map { it.key }
-        topArtistsRaw = (topArtistsRaw + ytArtistNames.take(8))
+        val localArtistNames = localTop.flatMap { ArtistHelper.splitArtists(it.artist) }
+            .filter { it.isNotBlank() }
+            .distinctBy { it.lowercase() }
+            .take(10)
+        topArtistsRaw = (topArtistsRaw + localArtistNames + ytArtistNames.take(8))
             .distinctBy { it.lowercase() }
         topArtistNames = topArtistsRaw.map { it.trim().lowercase() }.toSet()
 
         // YT Music supplements the Last.fm profile with bounded samples. Its
         // Home feed is also passed through as a candidate source, while
         // Last.fm remains the strongest historical signal.
-        topTracksRaw = (lastFmOrChartTop + ytMusicLikedRaw.take(8)).distinctBy { it.key }
+        topTracksRaw = (lastFmOrChartTop + localTop.take(15) + ytMusicLikedRaw.take(8))
+            .distinctBy { it.key }
         recentRaw = (lastFmOrChartRecent + ytMusicRecentRaw.take(10)).distinctBy { it.key }
 
         val affinity = mutableMapOf<String, Double>()
@@ -221,6 +251,16 @@ class TasteProfileProvider @Inject constructor(
         ytAffinity.forEach { (artist, value) ->
             addAffinity(artist, value.coerceAtMost(1.4))
         }
+        val localAffinity = mutableMapOf<String, Double>()
+        localTop.forEachIndexed { index, track ->
+            ArtistHelper.splitArtists(track.artist).forEach { artist ->
+                val key = artist.trim().lowercase()
+                if (key.isNotBlank()) {
+                    localAffinity[key] = (localAffinity[key] ?: 0.0) + 1.15 / (1.0 + index / 8.0)
+                }
+            }
+        }
+        localAffinity.forEach { (artist, value) -> addAffinity(artist, value.coerceAtMost(4.5)) }
         val maxAffinity = affinity.values.maxOrNull()?.takeIf { it > 0.0 } ?: 1.0
         val normalizedAffinity = affinity.mapValues { (_, value) -> (value / maxAffinity).coerceIn(0.0, 1.0) }
 

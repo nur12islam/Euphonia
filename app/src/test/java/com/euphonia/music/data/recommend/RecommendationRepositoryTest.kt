@@ -14,6 +14,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -113,7 +114,7 @@ class RecommendationRepositoryTest {
     }
 
     @Test
-    fun whenSpotifyMatchesAtLeast3Tracks_returnsSpotifyMatchesWithoutFallback() = runTest {
+    fun whenSpotifyMatchesAtLeast3Tracks_completesRequestedStation() = runTest {
         val repo = repository(RecommendationSource.SPOTIFY, connected = true)
         val candidates = listOf(
             SpotifyWebSearchResponse.TracksContainer.TrackItem(id = "sp1", name = "Song 1", artists = listOf(SpotifyWebSearchResponse.TracksContainer.TrackItem.ArtistItem("A1"))),
@@ -127,8 +128,8 @@ class RecommendationRepositoryTest {
 
         val result = repo.relatedFor(seedVideoId = "seed", title = "Seed", artist = "Artist")
 
-        assertThat(result).containsExactly(youtubeTrack1, youtubeTrack2, youtubeTrack3).inOrder()
-        coVerify(exactly = 0) { relatedGraph.relatedFor(any(), any(), any(), any()) }
+        assertThat(result).containsExactly(youtubeTrack1, youtubeTrack2, youtubeTrack3, youtubeTrackFallback).inOrder()
+        coVerify(exactly = 1) { relatedGraph.relatedFor("seed", 20, prefetchStreams = false) }
     }
 
     @Test
@@ -140,14 +141,14 @@ class RecommendationRepositoryTest {
         coEvery { spotify.recommendationsFor(any(), any(), any(), any()) } returns candidates
         coEvery { innerTube.findBestMatchOrNull("Song 1", any(), any(), any()) } returns youtubeTrack1
         coEvery {
-            relatedGraph.relatedFor("seed", limit = 4, prefetchStreams = false)
+            relatedGraph.relatedFor("seed", limit = 5, prefetchStreams = false)
         } returns listOf(youtubeTrack1, youtubeTrack2, youtubeTrack3)
 
         val result = repo.relatedFor(seedVideoId = "seed", title = "Seed", artist = "Artist", limit = 5)
 
         assertThat(result).containsExactly(youtubeTrack1, youtubeTrack2, youtubeTrack3).inOrder()
         coVerify(exactly = 1) {
-            relatedGraph.relatedFor("seed", limit = 4, prefetchStreams = false)
+            relatedGraph.relatedFor("seed", limit = 5, prefetchStreams = false)
         }
     }
 
@@ -220,5 +221,47 @@ class RecommendationRepositoryTest {
 
         assertThat(result).containsExactly(youtubeTrackFallback)
         coVerify(exactly = 0) { spotify.recommendationsFor(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun failedOrSlowSpotifyMatch_preservesGoodTracksAndFillsFallback() = runTest {
+        val repo = repository(RecommendationSource.SPOTIFY, connected = true)
+        val candidates = listOf("Good", "Failed", "Slow").map { name ->
+            SpotifyWebSearchResponse.TracksContainer.TrackItem(id = name, name = name)
+        }
+        coEvery { spotify.recommendationsFor(any(), any(), any(), any()) } returns candidates
+        coEvery { innerTube.findBestMatchOrNull("Good", any(), any(), any()) } returns youtubeTrack1
+        coEvery { innerTube.findBestMatchOrNull("Failed", any(), any(), any()) } throws IllegalStateException("temporary")
+        coEvery { innerTube.findBestMatchOrNull("Slow", any(), any(), any()) } coAnswers {
+            delay(60_000)
+            youtubeTrack2
+        }
+
+        val result = repo.relatedFor(seedVideoId = "seed", title = "Seed", artist = "Artist", limit = 3)
+
+        assertThat(result).containsExactly(youtubeTrack1, youtubeTrackFallback).inOrder()
+    }
+
+    @Test
+    fun sourceAndDuplicatesAreFilteredWithoutExceedingLimit() = runTest {
+        val repo = repository(RecommendationSource.YOUTUBE_MUSIC, connected = false)
+        coEvery { relatedGraph.relatedFor("seed", 2, prefetchStreams = false) } returns listOf(
+            YouTubeMusicTrack(videoId = "seed", title = "Seed", artist = "Artist"),
+            YouTubeMusicTrack(videoId = "", title = "Unavailable", artist = "Artist"),
+            youtubeTrack1, youtubeTrack1, youtubeTrack2, youtubeTrack3,
+        )
+        assertThat(repo.relatedFor("seed", "Seed", "Artist", limit = 2))
+            .containsExactly(youtubeTrack1, youtubeTrack2).inOrder()
+    }
+
+    @Test
+    fun fullSpotifyResult_doesNotFetchFallback() = runTest {
+        val repo = repository(RecommendationSource.SPOTIFY, connected = true)
+        coEvery { spotify.recommendationsFor(any(), any(), any(), any()) } returns listOf(
+            SpotifyWebSearchResponse.TracksContainer.TrackItem(id = "pick", name = "Pick"),
+        )
+        coEvery { innerTube.findBestMatchOrNull(any(), any(), any(), any()) } returns youtubeTrack1
+        assertThat(repo.relatedFor("seed", "Seed", "Artist", limit = 1)).containsExactly(youtubeTrack1)
+        coVerify(exactly = 0) { relatedGraph.relatedFor(any(), any(), any(), any()) }
     }
 }

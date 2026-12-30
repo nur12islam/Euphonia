@@ -853,6 +853,7 @@ internal fun ExpandedPlayer(
         isOpen = isOpen,
         onSelectLyricsProvider = viewModel::selectLyricsProvider,
         onTryAnotherLyricsSource = viewModel::tryAnotherLyricsSource,
+        onSaveQueue = viewModel::saveQueueAsPlaylist,
     )
 }
 

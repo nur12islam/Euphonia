@@ -183,79 +183,59 @@ internal fun SyncedLyricsProgressHost(
     // The ~60ms playhead samples are kept in a state that is only read from
     // the frame clock / snapshotFlow below, never during composition, so a
     // progress tick no longer recomposes this host and re-runs the list.
-    val latestSample = remember { mutableLongStateOf(progressInitial.positionMs) }
+    val trackKey = state.current?.let { it.internalTrackId ?: it.videoId ?: it.playbackUrl ?: (it.title + "|" + it.artist) }
+    val latestSample = remember(progressFlow, trackKey) { mutableLongStateOf(progressFlow.value.positionMs) }
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    LaunchedEffect(progressFlow, lifecycleOwner) {
+    LaunchedEffect(progressFlow, lifecycleOwner, trackKey) {
         lifecycleOwner.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
             progressFlow.collect { latestSample.longValue = it.positionMs }
         }
     }
     val offsetState by rememberUpdatedState(lyricsOffsetMs)
-    val framePositionMs = remember { mutableLongStateOf(progressInitial.positionMs) }
-    // Vsync clock (90/120Hz): advances by real frame time and is steered
-    // toward the ExoPlayer playhead (sampled every ~60ms). Never runs
-    // backwards on normal drift; snaps instantly on seeks/track changes.
-    // Line-synced lyrics only change focus at line starts, so they do not need
-    // a 90/120Hz frame loop (which kept the main thread and GPU awake for the
-    // whole song). They follow each playhead sample and additionally wake
-    // exactly on the next line boundary, so focus still moves on time.
-    // Word-synced lyrics keep the per-frame clock for the karaoke wipe.
+    val framePositionMs = remember(progressFlow, trackKey) { mutableLongStateOf(progressFlow.value.positionMs) }
+    // Line-sync only wakes at sample/line boundaries; word-sync retains a
+    // capped per-frame clock for the karaoke wipe. Both follow media time,
+    // including non-1x playback speed, and snap on backward seeks.
     val stage = remember(lines) { buildLyricsStage(lines) }
     val lineSyncedOnly = remember(stage) {
         stage.items.none { it is LyricLineGroup && it.isWordSynced }
     }
-    // Under the shade or in the background nothing is seen: just follow the samples.
-    val clockActive = state.isPlaying && rememberPlayerWindowActive()
-    LaunchedEffect(clockActive, lineSyncedOnly, if (lineSyncedOnly) stage else null) {
+    val windowActive = rememberPlayerWindowActive()
+    val clockActive = state.isPlaying && !state.isBuffering && windowActive
+    LaunchedEffect(clockActive, lineSyncedOnly, trackKey, stage, state.speed, lyricsOffsetMs) {
         if (!clockActive) {
             snapshotFlow { latestSample.longValue }.collect { framePositionMs.longValue = it }
             return@LaunchedEffect
         }
         if (lineSyncedOnly) {
+            var previousSample = latestSample.longValue
             snapshotFlow { latestSample.longValue }.collectLatest { sample ->
-                // Like the frame clock: never step back on small jitter
-                // (a boundary wake may run a few ms ahead of the next
-                // sample), but follow seeks immediately.
+                // A delayed boundary wake can lead a normal sample slightly,
+                // but any backward sample discontinuity is a seek, not jitter.
                 val shown = framePositionMs.longValue
-                framePositionMs.longValue = if (sample < shown && shown - sample <= 300L) shown else sample
+                framePositionMs.longValue =
+                    if (sample >= previousSample && sample < shown && shown - sample <= 300L) shown else sample
+                previousSample = sample
                 val shifted = sample + offsetState
                 val nextStart = stage.nextStartAfter(shifted) ?: return@collectLatest
-                val waitMs = nextStart - shifted
-                if (waitMs in 1L..LINE_BOUNDARY_WAKE_WINDOW_MS) {
+                val mediaDelta = nextStart - shifted
+                val waitMs = lyricBoundaryDelay(mediaDelta, state.speed)
+                if (waitMs != null) {
                     delay(waitMs)
-                    framePositionMs.longValue = sample + waitMs
+                    framePositionMs.longValue = sample + mediaDelta
                 }
             }
             return@LaunchedEffect
         }
-        var lastSample = latestSample.longValue
-        var sampleFrameNanos = -1L
-        var lastFrameNanos = -1L
-        var display = latestSample.longValue.toDouble()
+        val clock = LyricsPlaybackClock(latestSample.longValue)
         while (true) {
             withFrameNanos { now ->
-                val sample = latestSample.longValue
-                if (sample != lastSample || sampleFrameNanos < 0L) {
-                    lastSample = sample
-                    sampleFrameNanos = now
-                }
-                val target = sample + ((now - sampleFrameNanos) / 1_000_000.0).coerceAtMost(250.0)
-                val frameDt = if (lastFrameNanos < 0L) 0.0 else (now - lastFrameNanos) / 1_000_000.0
-                lastFrameNanos = now
-                val predicted = display + frameDt
-                val err = target - predicted
-                display = if (kotlin.math.abs(err) > 300.0) {
-                    target
-                } else {
-                    maxOf(display, predicted + err * 0.2)
-                }
-                framePositionMs.longValue = display.toLong()
+                framePositionMs.longValue = clock.position(latestSample.longValue, now, state.speed)
             }
-            // Caps the wipe at ~60 Hz: on 90/120 Hz panels every vsync redrew the lyrics.
             delay(12L)
         }
     }
-    val currentPosition: () -> Long = remember {
+    val currentPosition: () -> Long = remember(framePositionMs) {
         { framePositionMs.longValue + offsetState }
     }
     ModernSyncedLyricsList(

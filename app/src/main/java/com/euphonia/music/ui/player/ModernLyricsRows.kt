@@ -235,7 +235,7 @@ internal fun ModernSyncedLyricsList(
         snapshotFlow { isDraggedState.value to listState.isScrollInProgress }
             .collect { (dragged, scrolling) ->
                 if (dragged) userScrollActive[0] = true
-                if (userScrollActive[0]) userScrolledTime = System.currentTimeMillis()
+                if (userScrollActive[0]) userScrolledTime = android.os.SystemClock.uptimeMillis()
                 if (!dragged && !scrolling) userScrollActive[0] = false
             }
     }
@@ -268,14 +268,24 @@ internal fun ModernSyncedLyricsList(
         }
     }
 
-    LaunchedEffect(scrollActiveIndex, isPlaying) {
+    val latestOnSeek by rememberUpdatedState(onSeek)
+    val seek: (Long) -> Unit = remember {
+        { timeMs ->
+            userScrollActive[0] = false
+            userScrolledTime = 0L
+            latestOnSeek(timeMs)
+        }
+    }
+    LaunchedEffect(scrollActiveIndex, isPlaying, userScrolledTime, stage) {
         // Auto-follow yields to the user for a short grace period after a
         // manual scroll; a paused player has no urgency, so the grace is
         // longer and the line only takes the focus back once the user is
         // clearly done browsing.
         val resumeDelayMs = if (isPlaying) 600L else 5000L
-        val timeSinceUserScroll = System.currentTimeMillis() - userScrolledTime
-        if (!userScrollActive[0] && timeSinceUserScroll > resumeDelayMs && scrollActiveIndex in items.indices) {
+        val timeSinceUserScroll = android.os.SystemClock.uptimeMillis() - userScrolledTime
+        val remaining = resumeDelayMs - timeSinceUserScroll
+        if (userScrolledTime > 0L && remaining > 0L) delay(remaining)
+        if (!userScrollActive[0] && scrollActiveIndex in items.indices) {
             runCatching {
                 val layoutInfo = listState.layoutInfo
                 val viewportHeight = layoutInfo.viewportSize.height
@@ -345,7 +355,7 @@ internal fun ModernSyncedLyricsList(
                             isPlaying = isPlaying,
                             lyricsStyle = lyricsStyle,
                             themeSpec = themeSpec,
-                            onSeek = onSeek,
+                            onSeek = seek,
                             browsing = isDraggedState,
                         )
                     }
@@ -359,7 +369,7 @@ internal fun ModernSyncedLyricsList(
                     isPlaying = isPlaying,
                     lyricsStyle = lyricsStyle,
                     themeSpec = themeSpec,
-                    onSeek = onSeek,
+                    onSeek = seek,
                     browsing = isDraggedState,
                 )
                 is LyricLineGroup -> {
@@ -382,7 +392,7 @@ internal fun ModernSyncedLyricsList(
                         subLine = subLine,
                         subLineStyle = subLineStyle,
                         subReveal = subReveal,
-                        onSeek = onSeek,
+                        onSeek = seek,
                         lyricsStyle = lyricsStyle,
                         themeSpec = themeSpec,
                     )

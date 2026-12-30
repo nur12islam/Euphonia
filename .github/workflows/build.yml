@@ -23,6 +23,7 @@ concurrency:
 jobs:
   build:
     name: Build signed APK
+    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
@@ -254,6 +255,14 @@ jobs:
             --tests 'com.euphonia.music.data.download.Mp4FlacRemuxerTest' \
             --tests 'com.euphonia.music.data.download.Fmp4IndexBuilderTest' \
             --tests 'com.euphonia.music.playback.ChunkedRangeDataSourceTest' \
+            --tests 'com.euphonia.music.playback.QueueOrderPolicyTest' \
+            --tests 'com.euphonia.music.playback.PureRadioQueueTest' \
+            --tests 'com.euphonia.music.ui.player.QueueFeaturesTest' \
+            --tests 'com.euphonia.music.data.generate.LocalListeningTasteTest' \
+            --tests 'com.euphonia.music.data.recommend.RecommendationRepositoryTest' \
+            --tests 'com.euphonia.music.data.lyrics.LyricsTimingTest' \
+            --tests 'com.euphonia.music.data.lyrics.LyricsTranslationTest' \
+            --tests 'com.euphonia.music.ui.player.LyricsPlaybackClockTest' \
             --tests 'com.euphonia.music.data.music.PlaybackCandidateRaceTest' \
             --tests 'com.euphonia.music.playback.automix.*' \
             --tests 'com.euphonia.music.data.scrobbler.*' \

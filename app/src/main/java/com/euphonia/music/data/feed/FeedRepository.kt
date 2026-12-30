@@ -377,15 +377,23 @@ class FeedRepository @Inject constructor(
         }
 
         val spotifySeeds = recommendationRepository.isSpotifyActive()
-        val discoverySeeds = (ytLikedSongs + ytRecentSongs + regularPicks + localQuickPicks)
+        val discoverySeeds = (regularPicks + ytRecentSongs + ytLikedSongs + localQuickPicks)
             .filter { it.videoId.isNotBlank() }
-            .shuffled(random)
+            .distinctBy { it.videoId }
+            // Prefer listening affinity rather than random saved tracks, with a
+            // little rotation so reloading can discover a different artist.
+            .mapIndexed { i, track -> track to (trackScore(track, i, 2.0) + random.nextDouble() * 12.0) }
+            .sortedByDescending { it.second }
+            .map { it.first }
             .distinctBy { ArtistHelper.primaryArtist(it.artist).lowercase() }
             .take(if (spotifySeeds) 1 else 3)
+        // Keep each finished seed independently: one slow service request
+        // must not erase the other artists' completed recommendations.
+        val completedDiscovery = ConcurrentHashMap<Int, List<YouTubeMusicTrack>>()
         val discoveryDef = async(Dispatchers.IO) {
-            discoverySeeds.map { seed ->
+            discoverySeeds.mapIndexed { index, seed ->
                 async {
-                    try {
+                    val tracks = try {
                         recommendationRepository.relatedFor(
                             seedVideoId = seed.videoId,
                             title = seed.title,
@@ -397,6 +405,7 @@ class FeedRepository @Inject constructor(
                         ensureActive()
                         emptyList()
                     }
+                    completedDiscovery[index] = tracks
                 }
             }.awaitAll()
         }
@@ -410,8 +419,8 @@ class FeedRepository @Inject constructor(
             localQuickPicks.forEachIndexed { i, t -> add(t to trackScore(t, i, 1.5)) }
             ytRecentSongs.forEachIndexed { i, t -> add(t to trackScore(t, i, 1.2)) }
         }
-            .distinctBy { (t, _) -> t.artist.trim().lowercase() to t.title.trim().lowercase() }
             .sortedByDescending { it.second }
+            .distinctBy { (t, _) -> t.artist.trim().lowercase() to t.title.trim().lowercase() }
             .map { it.first }
 
         fun shelf(quickPicks: List<YouTubeMusicTrack>): FeedData = (previous ?: FeedData()).copy(
@@ -444,13 +453,11 @@ class FeedRepository @Inject constructor(
         // Discovery: blends fresh picks over the familiar ones once the
         // round-trips land, and feeds Fresh Finds / Mixes below. It overlaps
         // with the artist fetches that follow instead of blocking paint.
-        val discoveryBatches = withTimeoutOrNull(3000L) { discoveryDef.await() } ?: run {
+        if (withTimeoutOrNull(3000L) { discoveryDef.await() } == null) {
             discoveryDef.cancel()
-            emptyList()
         }
-        val discoveryResults = discoverySeeds.zip(
-            if (discoveryBatches.size == discoverySeeds.size) discoveryBatches else List(discoverySeeds.size) { emptyList<YouTubeMusicTrack>() }
-        )
+        val discoveryBatches = discoverySeeds.indices.map { completedDiscovery[it].orEmpty() }
+        val discoveryResults = discoverySeeds.zip(discoveryBatches)
         val discoveryTracks = discoveryBatches.flatten().distinctBy { it.videoId }
 
         val familiarVideoIds = (ytLikedSongs + ytRecentSongs + regularPicks + localQuickPicks + homeSongs).mapTo(mutableSetOf()) { it.videoId }
@@ -466,8 +473,8 @@ class FeedRepository @Inject constructor(
 
         val newCandidates = newDiscoveryCandidates
             .mapIndexed { i, t -> t to trackScore(t, i, 2.8) }
-            .distinctBy { (t, _) -> t.artist.trim().lowercase() to t.title.trim().lowercase() }
             .sortedByDescending { it.second }
+            .distinctBy { (t, _) -> t.artist.trim().lowercase() to t.title.trim().lowercase() }
             .map { it.first }
 
         val freshOrChart = (newCandidates + charts.filter { it.videoId !in familiarVideoIds })
@@ -553,13 +560,26 @@ class FeedRepository @Inject constructor(
         val newReleases = (matchedReleases.ifEmpty { releaseCandidates })
             .distinctBy { it.id }.take(15)
 
-        val familiarIds = (ytLikedSongs + ytRecentSongs + regularPicks).mapTo(mutableSetOf()) { it.videoId }
+        val familiarSongs = ytLikedSongs + ytRecentSongs + regularPicks + localQuickPicks
+        val familiarIds = familiarSongs.mapTo(mutableSetOf()) { it.videoId }
+        val knownSongNames = familiarSongs.mapTo(mutableSetOf()) {
+            it.artist.trim().lowercase() to it.title.trim().lowercase()
+        }
         val freshPool = (discoveryTracks + charts + homeSongs + ytQuickPicks)
-            .filter { it.videoId.isNotBlank() && it.videoId !in familiarIds }
-            .distinctBy { it.videoId }.shuffled(random)
+            .filter {
+                it.videoId.isNotBlank() && it.videoId !in familiarIds &&
+                    (it.artist.trim().lowercase() to it.title.trim().lowercase()) !in knownSongNames
+            }
+            .distinctBy { it.videoId }
+            .distinctBy { it.artist.trim().lowercase() to it.title.trim().lowercase() }
+            .shuffled(random)
         val previousFreshIds = previous?.freshFinds.orEmpty().mapTo(mutableSetOf()) { it.videoId }
+        val discoveryIds = discoveryTracks.mapTo(mutableSetOf()) { it.videoId }
         val freshFinds = diversify(
             freshPool.sortedWith(compareBy<YouTubeMusicTrack> { it.videoId in previousFreshIds }
+                // Prefer song-related discovery over generic chart cards;
+                // unknown artists still get a chance through the artist cap.
+                .thenBy { it.videoId !in discoveryIds }
                 .thenBy { track -> ArtistHelper.splitArtists(track.artist).any { it.trim().lowercase() in knownArtists } }),
             YouTubeMusicTrack::artist,
             maxPerArtist = 1,

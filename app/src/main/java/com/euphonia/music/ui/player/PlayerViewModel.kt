@@ -885,6 +885,32 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    fun saveQueueAsPlaylist(title: String, tracks: List<PlayableTrack>) {
+        if (title.isBlank() || tracks.isEmpty()) return
+        val snapshot = tracks.map(PlayableTrack::toGeneratedTrack)
+        viewModelScope.launch {
+            try {
+                val saved = playlistRepository.save(
+                    title = title.trim(),
+                    subtitle = "",
+                    mode = "custom",
+                    tracks = snapshot,
+                )
+                val persisted = playlistRepository.getById(saved.id)
+                if (persisted != null && persisted.tracks.size == snapshot.size) {
+                    _toastMessage.emit("Saved ${persisted.tracks.size} tracks to ${persisted.title}")
+                } else {
+                    _toastMessage.emit("Couldn't verify the complete saved queue")
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                android.util.Log.w("PlayerViewModel", "Couldn't save queue", error)
+                _toastMessage.emit("Couldn't save queue as playlist")
+            }
+        }
+    }
+
     fun addToOfflinePlaylists(playlistIds: Set<String>, track: PlayableTrack) {
         val url = track.playbackUrl?.takeIf { it.isNotBlank() } ?: return
         if (playlistIds.isEmpty()) return
