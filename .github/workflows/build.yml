@@ -242,6 +242,9 @@ jobs:
           java-version: '17'
           cache: gradle
 
+      - name: Verify audio-only Open with registrations
+        run: python3 scripts/test_open_with.py -v
+
       - name: Run download, playback and scrobbler tests
         run: |
           chmod +x gradlew

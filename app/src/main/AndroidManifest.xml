@@ -138,8 +138,9 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="http" />
                 <data android:scheme="https" />
-                
-                
+                <data android:host="jam.clashgram.org" />
+                <data android:host="jam.clashprojects.qd.je" />
+                <data android:host="origin-island.vivo.com" />
             </intent-filter>
 
             <!-- YouTube & YouTube Music deep links / Open With -->
@@ -167,7 +168,7 @@
                 <data android:host="spotify.link" />
             </intent-filter>
 
-            <!-- Local audio files ("Open With" from Files / file managers) -->
+            <!-- Only audio MIME types: generic content/file filters match unrelated attachments. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -187,30 +188,6 @@
                 <data android:mimeType="audio/dff" />
             </intent-filter>
 
-            <!-- Local DSD files by file extension / generic MIME ("Open With" from Files / file managers) -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="content" />
-                <data android:scheme="file" />
-                <data android:pathSuffix=".dsf" />
-                <data android:pathSuffix=".DSF" />
-                <data android:pathSuffix=".dff" />
-                <data android:pathSuffix=".DFF" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="content" />
-                <data android:scheme="file" />
-                <data android:mimeType="*/*" />
-                <data android:pathSuffix=".dsf" />
-                <data android:pathSuffix=".DSF" />
-                <data android:pathSuffix=".dff" />
-                <data android:pathSuffix=".DFF" />
-            </intent-filter>
 
             <!-- Share target for music links & song titles -->
             <intent-filter>
