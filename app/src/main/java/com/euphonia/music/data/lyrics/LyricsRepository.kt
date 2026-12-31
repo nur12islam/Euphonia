@@ -105,6 +105,22 @@ sealed interface LyricsResult {
     data class Error(val message: String) : LyricsResult
 }
 
+/** Prefer real timing to plain text; preserve the earlier source for equal quality. */
+internal fun preferLyricTiming(
+    current: LyricsResult.Success?,
+    candidate: LyricsResult.Success?,
+): LyricsResult.Success? {
+    fun quality(result: LyricsResult.Success?): Int = when {
+        result == null -> 0
+        result.isInstrumental -> 4
+        result.isWordSynced && result.isSynced && result.lines.isNotEmpty() -> 3
+        result.isSynced && result.lines.isNotEmpty() -> 2
+        !result.plainLyrics.isNullOrBlank() || result.lines.isNotEmpty() -> 1
+        else -> 0
+    }
+    return if (quality(candidate) > quality(current)) candidate else current
+}
+
 fun providerForSource(source: String?): com.euphonia.music.data.local.LyricsProvider? {
     if (source.isNullOrBlank()) return null
     val s = source.lowercase()
@@ -278,6 +294,15 @@ class LyricsRepository @Inject constructor(
         excludedProviders: Set<com.euphonia.music.data.local.LyricsProvider> = emptySet(),
         onPartialResult: suspend (LyricsResult.Success) -> Unit = {},
     ): LyricsResult = withContext(Dispatchers.Default) {
+        // Avoid downgrading an already visible synchronized result to static text.
+        var bestPartial: LyricsResult.Success? = null
+        suspend fun deliverPartial(result: LyricsResult.Success) {
+            val preferred = preferLyricTiming(bestPartial, result)
+            if (preferred === result && preferred !== bestPartial) {
+                bestPartial = result
+                onPartialResult(result)
+            }
+        }
         val skipLocal = (overrideProvider != null && overrideProvider != com.euphonia.music.data.local.LyricsProvider.AUTO) ||
             excludedProviders.isNotEmpty()
         if (!skipLocal && !localLrcPath.isNullOrBlank()) {
@@ -332,7 +357,7 @@ class LyricsRepository @Inject constructor(
                 // Plain embedded text is the floor while online looks for timing;
                 // it was dropped before, so offline it never showed.
                 localLyrics = embeddedResult
-                onPartialResult(embeddedResult)
+                deliverPartial(embeddedResult)
             }
         }
 
@@ -398,7 +423,7 @@ class LyricsRepository @Inject constructor(
                                 return@withContext result
                             }
                             localLyrics = result
-                            onPartialResult(result)
+                            deliverPartial(result)
                             return@run
                         }
                     }
@@ -417,7 +442,7 @@ class LyricsRepository @Inject constructor(
                             return@withContext result
                         }
                         localLyrics = result
-                        onPartialResult(result)
+                        deliverPartial(result)
                     }
                 }
             }
@@ -495,7 +520,7 @@ class LyricsRepository @Inject constructor(
                     return@withContext first
                 }
                 preferredFallback = first
-                onPartialResult(first)
+                deliverPartial(first)
             }
         }
 
@@ -504,10 +529,13 @@ class LyricsRepository @Inject constructor(
             // word-sync (or instrumental) short-circuits; its line-sync
             // result is stashed as the top fallback so a word-synced hit
             // from anywhere else still wins.
-            if (preferred.isWordProvider && !excludedProviders.contains(preferred)) {
+            val headStart = if (preferred == com.euphonia.music.data.local.LyricsProvider.AUTO) {
+                com.euphonia.music.data.local.LyricsProvider.EUPHONIA
+            } else preferred
+            if (headStart.isWordProvider && !excludedProviders.contains(headStart)) {
                 val single = withTimeoutOrNull(PREFERRED_HEAD_START_MS) {
                     fetchPreferredWord(
-                        preferred = preferred,
+                        preferred = headStart,
                         title = title,
                         artist = artist,
                         album = album,
@@ -517,14 +545,14 @@ class LyricsRepository @Inject constructor(
                         biniHit = biniHit,
                     )
                 }
-                if (single != null) {
+                if (single != null && (single.isInstrumental || plausibleDuration(single.lines, durationSeconds))) {
                     recordHitStatus(title, artist, effectiveVideoId, single)
                     if (single.isWordSynced || single.isInstrumental) {
                         cache[cacheKey] = single
                         return@withContext single
                     }
                     preferredFallback = single
-                    onPartialResult(single)
+                    deliverPartial(single)
                 }
             }
             // Bounded end-to-end: one slow-drip provider must never hold the
@@ -593,11 +621,14 @@ class LyricsRepository @Inject constructor(
                             // Line-sync fallback must also fit the recording: an
                             // unchecked wrong-cut timeline is exactly how plain
                             // line-by-line sync breaks.
-                            if (result != null && lineFallback == null &&
+                            if (result != null &&
                                 (result.isInstrumental || plausibleDuration(result.lines, durationSeconds))
                             ) {
-                                lineFallback = result
-                                onPartialResult(result)
+                                val upgraded = preferLyricTiming(lineFallback, result)
+                                if (upgraded === result && upgraded !== lineFallback) {
+                                    lineFallback = result
+                                    deliverPartial(result)
+                                }
                             }
                         }
                         lineFallback
@@ -610,32 +641,38 @@ class LyricsRepository @Inject constructor(
                 cache[cacheKey] = wordResult
                 return@withContext wordResult
             }
-            // Explicit choice outranks any other line-sync source.
-            preferredFallback?.let {
-                cache[cacheKey] = it
-                return@withContext it
-            }
-            // Full completion returns the fallback through wordResult; a
-            // timed-out race leaves it in the outer var — either way the
-            // validated partial still counts instead of dropping to Empty.
-            (wordResult ?: lineFallback)?.let { settled ->
+            // Keep an explicit provider on equal sync quality; a saved or
+            // automatic timed result must still outrank a plain preferred result.
+            val settled = preferLyricTiming(
+                preferLyricTiming(preferredFallback, localLyrics),
+                wordResult ?: lineFallback,
+            )
+            if (settled?.isSynced == true || settled?.isInstrumental == true) {
                 cache[cacheKey] = settled
                 return@withContext settled
             }
+            // A plain result must not prevent trying the remaining timed sources.
+            preferredFallback = settled
             // Extra line-sync catalogue: biggest database, tried after the
             // word race so a timed hit from anywhere above still wins.
             if (!excludedProviders.contains(com.euphonia.music.data.local.LyricsProvider.MUSIXMATCH)) {
                 fetchWordFromMusixmatch(title, artist, durationSeconds)?.let { mxm ->
                     recordHitStatus(title, artist, effectiveVideoId, mxm)
-                    cache[cacheKey] = mxm
-                    return@withContext mxm
+                    if (mxm.isSynced || mxm.isInstrumental) {
+                        cache[cacheKey] = mxm
+                        return@withContext mxm
+                    }
+                    preferredFallback = preferLyricTiming(preferredFallback, mxm)
                 }
             }
             if (!excludedProviders.contains(com.euphonia.music.data.local.LyricsProvider.SPOTIFY)) {
                 fetchWordFromSpotify(title, artist, durationSeconds)?.let { sp ->
                     recordHitStatus(title, artist, effectiveVideoId, sp)
-                    cache[cacheKey] = sp
-                    return@withContext sp
+                    if (sp.isSynced || sp.isInstrumental) {
+                        cache[cacheKey] = sp
+                        return@withContext sp
+                    }
+                    preferredFallback = preferLyricTiming(preferredFallback, sp)
                 }
             }
         }
@@ -650,27 +687,18 @@ class LyricsRepository @Inject constructor(
         if (!lrclibAttempted && !excludedProviders.contains(com.euphonia.music.data.local.LyricsProvider.LRCLIB)) {
             fetchFromLrclib(title, artist, album, durationSeconds)?.let { result ->
                 recordHitStatus(title, artist, effectiveVideoId, result)
-                // A local synced copy outranks a remote plain-only hit:
-                // keep scrolling lines over static text.
-                if (result.isSynced && localLyrics != null) {
-                    cache[cacheKey] = result
-                    return@withContext result
+                val best = preferLyricTiming(localLyrics, result)
+                if (best?.isSynced == true || best?.isInstrumental == true) {
+                    cache[cacheKey] = best
+                    return@withContext best
                 }
-                if (!result.isSynced && localLyrics?.isSynced == true) {
-                    // fall through to localLyrics below
-                } else {
-                    cache[cacheKey] = result
-                    return@withContext result
-                }
+                preferredFallback = preferLyricTiming(preferredFallback, best)
             }
         }
-        localLyrics?.let {
-            cache[cacheKey] = it
-            return@withContext it
-        }
-        preferredFallback?.let {
-            cache[cacheKey] = it
-            return@withContext it
+        val savedFallback = preferLyricTiming(localLyrics, preferredFallback)
+        if (savedFallback?.isSynced == true || savedFallback?.isInstrumental == true) {
+            cache[cacheKey] = savedFallback
+            return@withContext savedFallback
         }
 
         // 4. LAST RESORTS: community-scraped line-sync, then the video's own
@@ -679,9 +707,16 @@ class LyricsRepository @Inject constructor(
         if (!excludedProviders.contains(com.euphonia.music.data.local.LyricsProvider.MEGALOBIZ)) {
             fetchWordFromMegalobiz(title, artist, durationSeconds)?.let { scraped ->
                 recordHitStatus(title, artist, effectiveVideoId, scraped)
-                cache[cacheKey] = scraped
-                return@withContext scraped
+                if (scraped.isSynced || scraped.isInstrumental) {
+                    cache[cacheKey] = scraped
+                    return@withContext scraped
+                }
+                preferredFallback = preferLyricTiming(preferredFallback, scraped)
             }
+        }
+        preferLyricTiming(savedFallback, preferredFallback)?.let {
+            cache[cacheKey] = it
+            return@withContext it
         }
         if (!excludedProviders.contains(com.euphonia.music.data.local.LyricsProvider.YOUTUBE_MUSIC)) {
             fetchPlainFromYouTubeMusic(effectiveVideoId)?.let { videoLyrics ->
@@ -1298,8 +1333,8 @@ class LyricsRepository @Inject constructor(
             return true
         }
 
-        private val TIMESTAMP_REGEX = Regex("""\[(\d{1,2}):(\d{2})(?:[.:](\d{2,3}))?\]""")
-        private val WORD_STAMP_REGEX = Regex("""<(\d{1,3}):(\d{2})[.:](\d{2,3})>""")
+        private val TIMESTAMP_REGEX = Regex("""\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]""")
+        private val WORD_STAMP_REGEX = Regex("""<(\d{1,3}):(\d{2})[.:](\d{1,3})>""")
         private val OFFSET_REGEX = Regex("""\[offset:\s*([+-]?\d+)\s*\]""", RegexOption.IGNORE_CASE)
         /**
          * Backing vocals in LRC have no role markup — convention is a fully
@@ -1457,7 +1492,7 @@ class LyricsRepository @Inject constructor(
             return (minutes * 60 * 1000) + (seconds * 1000) + fractionMs
         }
 
-        private fun parseWordRuns(body: String, lineStartMs: Long, lineEndMs: Long?): List<LyricSyllable> {
+        private fun parseWordRuns(body: String, lineStartMs: Long, lineEndMs: Long?, wordShiftMs: Long): List<LyricSyllable> {
             val marks = WORD_STAMP_REGEX.findAll(body).toList()
             if (marks.isEmpty()) return emptyList()
             data class Run(val startMs: Long, val text: String)
@@ -1470,7 +1505,7 @@ class LyricsRepository @Inject constructor(
                     firstMark.groupValues[1].toLongOrNull() ?: 0L,
                     firstMark.groupValues[2].toLongOrNull() ?: 0L,
                     firstMark.groupValues[3],
-                )
+                ) + wordShiftMs
                 val startMs = minOf(lineStartMs, firstMarkMs)
                 allRuns += Run(startMs, leadingText)
             }
@@ -1481,7 +1516,7 @@ class LyricsRepository @Inject constructor(
                     mark.groupValues[1].toLongOrNull() ?: 0L,
                     mark.groupValues[2].toLongOrNull() ?: 0L,
                     mark.groupValues[3],
-                )
+                ) + wordShiftMs
                 allRuns += Run(startMs, body.substring(mark.range.last + 1, until))
             }
             val words = mutableListOf<LyricSyllable>()
@@ -1491,9 +1526,12 @@ class LyricsRepository @Inject constructor(
                 val endMs = allRuns.getOrNull(index + 1)?.startMs
                     ?: lineEndMs
                     ?: (run.startMs + 800L)
+                // Clipping a negative timestamp at zero must also shorten its
+                // duration, or the word will overlap the next shifted word.
+                val startMs = run.startMs.coerceAtLeast(0L)
                 words += LyricSyllable(
-                    timeMs = run.startMs.coerceAtLeast(0L),
-                    durationMs = (endMs - run.startMs).coerceAtLeast(0L),
+                    timeMs = startMs,
+                    durationMs = (endMs.coerceAtLeast(0L) - startMs).coerceAtLeast(0L),
                     text = text,
                 )
             }
@@ -1504,40 +1542,53 @@ class LyricsRepository @Inject constructor(
 
         fun parseLrc(lrcContent: String): List<LyricLine> {
             parsedLrcCache.get(lrcContent)?.let { return it }
-            data class Raw(val timeMs: Long, val body: String)
+            data class Raw(val timeMs: Long, val body: String, val wordShiftMs: Long)
             val raws = mutableListOf<Raw>()
-            var offsetMs = 0L
+            // The offset tag is file-wide, even when authored after timed rows.
+            // Apply the same shift to row and enhanced word stamps.
+            val offsetMs = lrcContent.lineSequence().mapNotNull { line ->
+                OFFSET_REGEX.matchEntire(line.trim())?.groupValues?.get(1)?.toLongOrNull()
+            }.lastOrNull()?.coerceIn(-86_400_000L, 86_400_000L) ?: 0L
 
             for (line in lrcContent.lines()) {
                 val trimmed = line.trim()
-                if (trimmed.isEmpty()) continue
-
-                val offsetMatch = OFFSET_REGEX.find(trimmed)
-                if (offsetMatch != null) {
-                    offsetMs = offsetMatch.groupValues[1].toLongOrNull() ?: 0L
-                    continue
-                }
+                if (trimmed.isEmpty() || OFFSET_REGEX.matches(trimmed)) continue
 
                 val matches = TIMESTAMP_REGEX.findAll(trimmed).toList()
                 if (matches.isEmpty()) continue
 
                 val body = trimmed.replace(TIMESTAMP_REGEX, "")
+                fun timestamp(match: MatchResult) = stampToMs(
+                    match.groupValues[1].toLongOrNull() ?: 0L,
+                    match.groupValues[2].toLongOrNull() ?: 0L,
+                    match.groupValues.getOrNull(3).orEmpty(),
+                )
+                val firstStamp = timestamp(matches.first())
                 for (match in matches) {
-                    val totalMs = stampToMs(
-                        match.groupValues[1].toLongOrNull() ?: 0L,
-                        match.groupValues[2].toLongOrNull() ?: 0L,
-                        match.groupValues.getOrNull(3).orEmpty(),
-                    ) + offsetMs
-                    raws += Raw(totalMs.coerceAtLeast(0L), body)
+                    val stamp = timestamp(match)
+                    // Enhanced runs are authored against the first occurrence.
+                    // Replicate their relative positions for repeated timestamps.
+                    raws += Raw((stamp + offsetMs).coerceAtLeast(0L), body, stamp - firstStamp + offsetMs)
                 }
             }
             raws.sortBy { it.timeMs }
 
+            // Simultaneous vocal rows share a timing window. Find the next
+            // distinct start in one backward pass instead of assigning a zero
+            // duration to every row except the last one at that timestamp.
+            val nextStarts = arrayOfNulls<Long>(raws.size)
+            var nextDistinct: Long? = null
+            for (index in raws.indices.reversed()) {
+                val following = raws.getOrNull(index + 1)?.timeMs
+                if (following != null && following != raws[index].timeMs) nextDistinct = following
+                nextStarts[index] = nextDistinct
+            }
+
             val result = mutableListOf<LyricLine>()
             raws.forEachIndexed { index, raw ->
-                val nextStart = raws.getOrNull(index + 1)?.timeMs
+                val nextStart = nextStarts[index]
                 val cleanText = decodeEntities(raw.body.replace(WORD_STAMP_REGEX, "").trim())
-                val words = parseWordRuns(raw.body, raw.timeMs, nextStart)
+                val words = parseWordRuns(raw.body, raw.timeMs, nextStart, raw.wordShiftMs)
                 // Backing vocals ride as dim rows, never bright lead rows.
                 val isBg = isBackgroundVocalText(cleanText)
                 val displayText = if (isBg) stripBackgroundParens(cleanText) else cleanText

@@ -162,6 +162,20 @@ class LyricsTranslationTest {
     }
 
     @Test
+    fun romanizationSlots_skipLatinOnlyRowsAndKeepSourceIndices() {
+        val lines = listOf(
+            LyricLine(timeMs = 0, text = "English example"),
+            LyricLine(timeMs = 1000, text = "नमस्ते"),
+            LyricLine(timeMs = 2000, text = "[Outro]"),
+            LyricLine(timeMs = 3000, text = "你好"),
+        )
+        val slots = LyricsTranslation.romanizationSlots(lines)
+        assertThat(slots.map { it.lineIndex }).containsExactly(1, 3).inOrder()
+        assertThat(LyricsTranslation.rebuild(lines, slots, listOf("namaste", "ni hao")))
+            .containsExactly(null, "namaste", null, "ni hao").inOrder()
+    }
+
+    @Test
     fun romanize_allLatinLyricsIsAlreadyRomanized() = runBlocking {
         val lines = listOf(
             LyricLine(timeMs = 0, text = "Nothing to Do"),

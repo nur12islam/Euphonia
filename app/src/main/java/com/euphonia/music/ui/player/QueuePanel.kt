@@ -334,6 +334,7 @@ internal fun QueuePanel(
     player: MusicPlayer,
     bottomPadding: androidx.compose.ui.unit.Dp = 0.dp,
     modifier: Modifier = Modifier,
+    onSaveQueue: (String, List<PlayableTrack>) -> Unit = { _, _ -> },
 ) {
     val isQueueLocked = isQueueLockedState
     val listState = rememberLazyListState()
@@ -417,6 +418,36 @@ internal fun QueuePanel(
 
     var recentlyRemoved by remember { mutableStateOf<Pair<PlayableTrack, Int>?>(null) }
     var undoJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var queueToSave by remember { mutableStateOf<List<PlayableTrack>?>(null) }
+    var playlistName by remember { mutableStateOf("") }
+
+    queueToSave?.let { tracks ->
+        AlertDialog(
+            onDismissRequest = { queueToSave = null },
+            title = { Text("Save queue as playlist") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Save ${tracks.size} queued tracks in their displayed order.")
+                    OutlinedTextField(
+                        value = playlistName,
+                        onValueChange = { playlistName = it },
+                        singleLine = true,
+                        label = { Text("Playlist name") },
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = playlistName.isNotBlank(),
+                    onClick = {
+                        onSaveQueue(playlistName.trim(), tracks)
+                        queueToSave = null
+                    },
+                ) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { queueToSave = null }) { Text("Cancel") } },
+        )
+    }
 
     Box(modifier = modifier) {
         Column(Modifier.fillMaxSize()) {
@@ -472,6 +503,24 @@ internal fun QueuePanel(
                     Icons.Rounded.Visibility,
                     "Scroll to current song",
                     tint = Color.White.copy(alpha = 0.90f),
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            IconButton(
+                onClick = {
+                    playlistName = "Saved queue"
+                    queueToSave = state.queue.toList()
+                },
+                enabled = state.queue.isNotEmpty(),
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.White.copy(alpha = 0.14f)),
+            ) {
+                Icon(
+                    Icons.Rounded.PlaylistAdd,
+                    contentDescription = "Save queue as playlist",
+                    tint = Color.White.copy(alpha = if (state.queue.isNotEmpty()) 0.90f else 0.35f),
                 )
             }
             Spacer(Modifier.width(8.dp))

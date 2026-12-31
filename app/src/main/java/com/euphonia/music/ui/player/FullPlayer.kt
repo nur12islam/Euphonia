@@ -397,6 +397,7 @@ internal fun FullPlayer(
     onProbeLyricsProviders: (() -> Unit)? = null,
     onSelectLyricsProvider: ((com.euphonia.music.data.local.LyricsProvider) -> Unit)? = null,
     onTryAnotherLyricsSource: (() -> Unit)? = null,
+    onSaveQueue: (String, List<PlayableTrack>) -> Unit = { _, _ -> },
 ) {
     val track = state.current ?: return
     val haptics = LocalHapticFeedback.current
@@ -1476,6 +1477,7 @@ internal fun FullPlayer(
                                     state,
                                     player,
                                     bottomPadding = tabBottomInset,
+                                    onSaveQueue = onSaveQueue,
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .adaptiveContentWidth(maxWidth = if (isTabletLandscape) 960.dp else 720.dp)

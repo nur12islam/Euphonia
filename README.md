@@ -9,11 +9,11 @@
 <br/>
 
 <p align="center">
-  <a href="https://github.com/nur12islam/Euphonia/releases/download/latest-build/Euphonia.apk">
+  <a href="https://github.com/nur12islam/Euphonia/releases/latest/download/Euphonia.apk">
     <img src="https://img.shields.io/badge/Download-Euphonia%20APK-C9FB00?style=for-the-badge&logo=android&logoColor=0B1220" alt="Download Euphonia APK" height="48" />
   </a>
   &nbsp;
-  <a href="https://github.com/nur12islam/Euphonia/releases/download/latest-build/Euphonia-vivo.apk">
+  <a href="https://github.com/nur12islam/Euphonia/releases/latest/download/Euphonia-vivo.apk">
     <img src="https://img.shields.io/badge/Download-vivo%20APK%20(OriginOS)-00A3E0?style=for-the-badge&logo=vivo&logoColor=FFFFFF" alt="Download vivo APK" height="48" />
   </a>
   &nbsp;
@@ -131,8 +131,8 @@ For audio lovers, Euphonia packs Bit-Perfect USB DAC output, Lossless FLAC addon
 |:---|:---|:---|
 | **Stable Release** | [v5.5.0](https://github.com/nur12islam/Euphonia/releases/tag/v5.5.0) | Signed universal APK • Android 10+ (API 29+) |
 | **Latest Development** | [Euphonia.apk](https://github.com/nur12islam/Euphonia/releases/download/latest-build/Euphonia.apk) | Automated signed build • Android 10+ (API 29+) |
-| **vivo / iQOO (OriginOS)** | [Euphonia-vivo.apk](https://github.com/nur12islam/Euphonia/releases/download/latest-build/Euphonia-vivo.apk) | `com.tencent.qqmusic` package for Origin Island music card; installs separately, cannot coexist with real QQ Music |
-| **All Releases** | [GitHub Releases](https://github.com/nur12islam/Euphonia/releases) • [SHA256SUMS](https://github.com/nur12islam/Euphonia/releases/download/latest-build/SHA256SUMS.txt) | Stable & development builds |
+| **vivo / iQOO (OriginOS)** | [Stable Euphonia-vivo.apk](https://github.com/nur12islam/Euphonia/releases/latest/download/Euphonia-vivo.apk) | `com.tencent.qqmusic` package for Origin Island music card; installs separately, cannot coexist with real QQ Music |
+| **All Releases** | [GitHub Releases](https://github.com/nur12islam/Euphonia/releases) • [Stable SHA256SUMS](https://github.com/nur12islam/Euphonia/releases/latest/download/SHA256SUMS.txt) | Stable & development builds |
 | **Build from Source** | [Instructions](#building-from-source) | JDK 17 + Android SDK 37 + NDK |
 
 > [!NOTE]
