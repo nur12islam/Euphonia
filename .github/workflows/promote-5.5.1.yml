@@ -1,0 +1,69 @@
+name: Promote verified Euphonia 5.5.1
+on:
+  push:
+    branches: [dot/release-euphonia-5.5.1]
+    paths: [.github/workflows/promote-5.5.1.yml]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: euphonia-stable-5.5.1
+  cancel-in-progress: false
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Download and verify exact previously successful main build
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh run view 52904423473 --json status,conclusion,headSha,headBranch,event > run.json
+          jq -e '.status == "completed" and .conclusion == "success" and .headSha == "e1cd3467a8606b2c6c1ab325284b429fac5a5f36" and .headBranch == "main" and .event == "push"' run.json
+          mkdir -p dist
+          gh run download 52904423473 --name Euphonia-APK --dir dist
+          cd dist
+          printf '%s  %s\n' \
+            '6402557791f3029e8c1c0492774152a3ce9bdc03bdeedbaa9f799eddc01b2179' Euphonia.apk \
+            '872a68e437415999e28a5933acd7b3a7a3c3c53b951304bd91813e48a46eaeef' Euphonia-vivo.apk > expected.sha256
+          # Independently check both signed binaries against the published hashes and CI checksum list.
+          sha256sum -c expected.sha256
+          sha256sum -c SHA256SUMS.txt
+      - name: Create stable draft with verified APKs, then publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v5.5.1 >/dev/null 2>&1; then
+            echo "::error::v5.5.1 release already exists; refusing to overwrite."
+            exit 1
+          fi
+          if gh api repos/"$GH_REPO"/git/ref/tags/v5.5.1 >/dev/null 2>&1; then
+            echo "::error::v5.5.1 tag already exists; refusing to overwrite."
+            exit 1
+          fi
+          cat > notes.md <<'EOF'
+          ## Euphonia 5.5.1
+
+          - More relevant recommendations using local listening preferences, skips, and diverse related tracks.
+          - Improved shuffle and queue ordering; save the current queue as a playlist.
+          - Corrected timed lyrics offsets and speed-aware synchronization.
+          - Fixed Android Open with registrations so unrelated PDF, APK, ZIP, and other non-audio files no longer match Euphonia's declared file types.
+          - Preserved the existing Euphonia design, package identities, and signing.
+
+          Built from main at e1cd3467a8606b2c6c1ab325284b429fac5a5f36. The regression suite, manifest checks, APK signatures, and package identities passed in [GitHub Actions](https://github.com/nur12islam/Euphonia/actions/runs/52904423473).
+
+          ### Downloads (Android 10+)
+          - Euphonia.apk — standard
+          - Euphonia-vivo.apk — vivo/iQOO OriginOS edition (same package identity as previous vivo builds)
+          - SHA256SUMS.txt — verify integrity
+
+          Install the same edition already on your device.
+          EOF
+          gh release create v5.5.1 --target e1cd3467a8606b2c6c1ab325284b429fac5a5f36 --draft --title "Euphonia 5.5.1" --notes-file notes.md dist/Euphonia.apk dist/Euphonia-vivo.apk dist/SHA256SUMS.txt
+          gh release view v5.5.1 --json isDraft,isPrerelease,assets,targetCommitish | jq -e '.isDraft and (.isPrerelease|not) and .targetCommitish == "e1cd3467a8606b2c6c1ab325284b429fac5a5f36" and ([.assets[].name]|sort) == ["Euphonia-vivo.apk","Euphonia.apk","SHA256SUMS.txt"]'
+          gh release edit v5.5.1 --draft=false --latest
+          gh release view v5.5.1 --json isDraft,isPrerelease,tagName,assets,url | jq -e '(.isDraft|not) and (.isPrerelease|not) and .tagName == "v5.5.1" and ([.assets[].name]|sort) == ["Euphonia-vivo.apk","Euphonia.apk","SHA256SUMS.txt"]'
+          gh api repos/"$GH_REPO"/git/ref/tags/v5.5.1 --jq .object.sha | grep -Fx e1cd3467a8606b2c6c1ab325284b429fac5a5f36
